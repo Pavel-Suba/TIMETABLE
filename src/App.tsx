@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Inbox,
   Lock,
+  LogIn,
   Moon,
   Plus,
   SlidersHorizontal,
@@ -46,7 +47,7 @@ import { LearningCheckInModal } from './components/LearningCheckInModal';
 import { FocusTimerModal } from './components/FocusTimerModal';
 import { InboxView } from './components/InboxView';
 import { ProjectsView } from './components/ProjectsView';
-import { SettingsAndFamilyView } from './components/SettingsAndFamilyView';
+import { SettingsAndFamilyView, type SettingsSubTab } from './components/SettingsAndFamilyView';
 import {
   PrintPdfModal,
   PrintSheetContent,
@@ -70,6 +71,8 @@ export default function App() {
 
   const todayISO = getTodayISO();
   const [activeTab, setActiveTab] = useState<AppTab>('schedule');
+  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('template');
+  const [authToast, setAuthToast] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(todayISO);
 
   // Modály
@@ -106,6 +109,52 @@ export default function App() {
   }, [activeProfile.mode, activeProfile.theme]);
 
   const effectiveTab: AppTab = state.kidLockActive ? 'schedule' : activeTab;
+  const primaryAdultProfile =
+    state.profiles.find((p) => p.mode === 'adult') ?? state.profiles[0];
+
+  const userDisplayName = user?.displayName || user?.email?.split('@')[0] || primaryAdultProfile.name;
+  const userInitials = userDisplayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  const handleAccountButtonClick = () => {
+    if (!user) {
+      if (isFirebaseConfigured) {
+        signInWithGoogle().catch((err) => {
+          const message =
+            err instanceof Error ? err.message : 'Přihlášení přes Google se nezdařilo.';
+          setAuthToast(message);
+          window.setTimeout(() => setAuthToast(null), 4500);
+        });
+      } else {
+        setSettingsSubTab('sync');
+        setActiveTab('settings');
+      }
+      return;
+    }
+
+    // Po přihlášení přepne přímo na profil uživatele (dospělý profil)
+    if (activeProfile.id !== primaryAdultProfile.id) {
+      if (state.kidLockActive) {
+        setPendingProfileAfterPin(primaryAdultProfile.id);
+        setPinModalOpen(true);
+        return;
+      }
+      updateState((prev) => ({ ...prev, activeProfileId: primaryAdultProfile.id }));
+      setActiveTab('schedule');
+      return;
+    }
+
+    // Pokud už je na svém profilu, otevře přehled účtu / synchronizace (nebo zpět na rozvrh)
+    if (effectiveTab === 'settings' && settingsSubTab === 'sync') {
+      setActiveTab('schedule');
+    } else {
+      setSettingsSubTab('sync');
+      setActiveTab('settings');
+    }
+  };
 
   const openPdfModal = () => {
     const base = parseDateISO(selectedDate);
@@ -426,7 +475,10 @@ export default function App() {
               <button
                 type="button"
                 className={`nav-item-btn ${activeTab === 'settings' ? 'active' : ''}`}
-                onClick={() => setActiveTab('settings')}
+                onClick={() => {
+                  setSettingsSubTab('template');
+                  setActiveTab('settings');
+                }}
                 id="nav-settings"
               >
                 <SlidersHorizontal size={18} />
@@ -451,6 +503,55 @@ export default function App() {
           )}
 
           <div className="sidebar-footer">
+            {user ? (
+              <button
+                type="button"
+                className="account-btn"
+                onClick={handleAccountButtonClick}
+                id="btn-account-sidebar"
+                title={
+                  activeProfile.id !== primaryAdultProfile.id
+                    ? `Přepnout na profil ${primaryAdultProfile.name}`
+                    : 'Nastavení Google účtu a synchronizace'
+                }
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={userDisplayName}
+                    className="account-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="account-avatar">{userInitials || 'U'}</span>
+                )}
+                <span className="profile-meta">
+                  <span className="profile-name">{userDisplayName}</span>
+                  <span className="profile-age">
+                    {activeProfile.id !== primaryAdultProfile.id
+                      ? `Přepnout na ${primaryAdultProfile.name}`
+                      : syncStatus === 'synced'
+                        ? 'Synchronizováno · účet'
+                        : 'Google účet'}
+                  </span>
+                </span>
+                <span
+                  className={`sync-dot ${
+                    syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
+                  }`}
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={handleAccountButtonClick}
+                id="btn-account-sidebar"
+              >
+                <LogIn size={14} /> Přihlásit přes Google
+              </button>
+            )}
+
             {!isKids && (
               <button
                 type="button"
@@ -480,20 +581,18 @@ export default function App() {
               </button>
             )}
 
-            <div className="sync-chip">
-              <span
-                className={`sync-dot ${
-                  syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
-                }`}
-              />
-              <span>
-                {syncStatus === 'synced'
-                  ? 'Firestore synchronizováno'
-                  : syncStatus === 'offline'
-                    ? 'Offline režim'
-                    : 'Lokální PWA režim'}
-              </span>
-            </div>
+            {!user && (
+              <div className="sync-chip">
+                <span
+                  className={`sync-dot ${
+                    syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
+                  }`}
+                />
+                <span>
+                  {syncStatus === 'offline' ? 'Offline režim' : 'Lokální PWA režim'}
+                </span>
+              </div>
+            )}
           </div>
         </aside>
 
@@ -518,40 +617,98 @@ export default function App() {
               })}
             </div>
 
-            {state.kidLockActive ? (
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => setPinModalOpen(true)}
-                aria-label="Odemknout rodičovským PINem"
-              >
-                <Unlock size={14} /> PIN
-              </button>
-            ) : (
-              !isKids && (
+            <div className="mobile-topbar-actions">
+              {state.kidLockActive ? (
                 <button
                   type="button"
-                  className="btn btn-icon btn-ghost"
-                  onClick={() =>
-                    updateState((prev) =>
-                      upsertProfile(prev, {
-                        ...activeProfile,
-                        theme:
-                          activeProfile.theme === 'minimal-dark'
-                            ? 'minimal-light'
-                            : 'minimal-dark',
-                      })
-                    )
-                  }
-                  aria-label="Přepnout světlý/tmavý režim"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => setPinModalOpen(true)}
+                  aria-label="Odemknout rodičovským PINem"
                 >
-                  {activeProfile.theme === 'minimal-dark' ? <Sun size={18} /> : <Moon size={18} />}
+                  <Unlock size={14} /> PIN
                 </button>
-              )
-            )}
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`mobile-account-btn ${user ? 'signed-in' : ''}`}
+                    onClick={handleAccountButtonClick}
+                    id="btn-account-mobile"
+                    aria-label={
+                      user
+                        ? `Přepnout na profil ${primaryAdultProfile.name}`
+                        : 'Přihlásit se přes Google'
+                    }
+                    title={
+                      user
+                        ? activeProfile.id !== primaryAdultProfile.id
+                          ? `Přepnout na ${primaryAdultProfile.name}`
+                          : userDisplayName
+                        : 'Přihlásit se přes Google'
+                    }
+                  >
+                    {user ? (
+                      user.photoURL ? (
+                        <img
+                          src={user.photoURL}
+                          alt={userDisplayName}
+                          className="account-avatar"
+                          style={{ width: 26, height: 26 }}
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="account-avatar" style={{ width: 26, height: 26, fontSize: 11 }}>
+                          {userInitials || 'U'}
+                        </span>
+                      )
+                    ) : (
+                      <>
+                        <LogIn size={14} />
+                        <span>Účet</span>
+                      </>
+                    )}
+                  </button>
+
+                  {!isKids && (
+                    <button
+                      type="button"
+                      className="btn btn-icon btn-ghost"
+                      style={{ width: 32, height: 32 }}
+                      onClick={() =>
+                        updateState((prev) =>
+                          upsertProfile(prev, {
+                            ...activeProfile,
+                            theme:
+                              activeProfile.theme === 'minimal-dark'
+                                ? 'minimal-light'
+                                : 'minimal-dark',
+                          })
+                        )
+                      }
+                      aria-label="Přepnout světlý/tmavý režim"
+                    >
+                      {activeProfile.theme === 'minimal-dark' ? (
+                        <Sun size={17} />
+                      ) : (
+                        <Moon size={17} />
+                      )}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </header>
 
           <main className="page-container">
+            {authToast && (
+              <div
+                className="rollover-banner"
+                style={{ background: 'var(--accent-coral-bg)', marginBottom: 16 }}
+                role="alert"
+              >
+                <span className="rollover-text">{authToast}</span>
+              </div>
+            )}
             {effectiveTab === 'schedule' && (
               <ScheduleView
                 key={activeProfile.id}
@@ -642,6 +799,8 @@ export default function App() {
 
             {effectiveTab === 'settings' && !state.kidLockActive && (
               <SettingsAndFamilyView
+                key={settingsSubTab}
+                initialSubTab={settingsSubTab}
                 state={state}
                 activeProfile={activeProfile}
                 selectedDate={selectedDate}

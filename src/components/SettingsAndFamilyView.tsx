@@ -47,7 +47,10 @@ import type { SyncStatus } from '../store/useWorkspaceStore';
 import { ALL_ICON_KEYS } from '../data/iconMeta';
 import { IconGraphic } from './IconGraphic';
 
+export type SettingsSubTab = 'template' | 'family' | 'stats' | 'sync';
+
 interface SettingsAndFamilyViewProps {
+  initialSubTab?: SettingsSubTab;
   state: FamilyWorkspaceState;
   activeProfile: FamilyProfile;
   selectedDate: string;
@@ -74,6 +77,7 @@ interface SettingsAndFamilyViewProps {
 const ACCENTS: AccentColor[] = ['teal', 'sage', 'terracotta', 'amber', 'sky', 'coral', 'slate'];
 
 export function SettingsAndFamilyView({
+  initialSubTab = 'template',
   state,
   activeProfile,
   selectedDate,
@@ -96,7 +100,7 @@ export function SettingsAndFamilyView({
   onOpenPdfModal,
   onResetDemoData,
 }: SettingsAndFamilyViewProps) {
-  const [subTab, setSubTab] = useState<'template' | 'family' | 'stats' | 'sync'>('template');
+  const [subTab, setSubTab] = useState<SettingsSubTab>(initialSubTab);
   const [toast, setToast] = useState<string | null>(null);
 
   // Formulář pro přidání do týdenní šablony
