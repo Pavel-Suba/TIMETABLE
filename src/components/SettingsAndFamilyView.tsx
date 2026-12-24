@@ -1,0 +1,1007 @@
+import { useMemo, useState } from 'react';
+import {
+  Bell,
+  Calendar,
+  Cloud,
+  Download,
+  Lock,
+  LogIn,
+  LogOut,
+  Moon,
+  Plus,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  Sun,
+  Trash2,
+  UserPlus,
+  Watch,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
+import type {
+  AccentColor,
+  ChildAgeGroup,
+  DayOfWeek,
+  FamilyProfile,
+  FamilyWorkspaceState,
+  IconKey,
+  ProfileMode,
+  WeeklyTemplateItem,
+} from '../types/models';
+import {
+  DAY_NAMES_SHORT,
+  addDays,
+  formatDuration,
+  getTodayISO,
+  getWeekStartISO,
+} from '../utils/dates';
+import { downloadICSFile } from '../utils/icsExport';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  sendScheduleNotification,
+} from '../utils/notifications';
+import { DEFAULT_ADULT_BANDS, DEFAULT_KIDS_BANDS } from '../data/seedData';
+import { generateId } from '../store/workspaceLogic';
+import type { SyncStatus } from '../store/useWorkspaceStore';
+import { ALL_ICON_KEYS } from '../data/iconMeta';
+import { IconGraphic } from './IconGraphic';
+
+interface SettingsAndFamilyViewProps {
+  state: FamilyWorkspaceState;
+  activeProfile: FamilyProfile;
+  selectedDate: string;
+  user: User | null;
+  isFirebaseConfigured: boolean;
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  onSignIn: () => Promise<void>;
+  onSignOut: () => Promise<void>;
+  onSelectProfile: (profileId: string) => void;
+  onSaveProfile: (profile: FamilyProfile) => void;
+  onDeleteProfile: (profileId: string) => void;
+  onUpdateParentPin: (newPin: string) => void;
+  onActivateKidLock: (childProfileId: string) => void;
+  onAddTemplateItems: (items: WeeklyTemplateItem[]) => void;
+  onToggleTemplateItem: (id: string) => void;
+  onDeleteTemplateItem: (id: string) => void;
+  onApplyTemplateToCurrentWeek: () => void;
+  onToggleNotifications: (enabled: boolean) => void;
+  onOpenPdfModal: () => void;
+  onResetDemoData: () => void;
+}
+
+const ACCENTS: AccentColor[] = ['teal', 'sage', 'terracotta', 'amber', 'sky', 'coral', 'slate'];
+
+export function SettingsAndFamilyView({
+  state,
+  activeProfile,
+  selectedDate,
+  user,
+  isFirebaseConfigured,
+  syncStatus,
+  syncError,
+  onSignIn,
+  onSignOut,
+  onSelectProfile,
+  onSaveProfile,
+  onDeleteProfile,
+  onUpdateParentPin,
+  onActivateKidLock,
+  onAddTemplateItems,
+  onToggleTemplateItem,
+  onDeleteTemplateItem,
+  onApplyTemplateToCurrentWeek,
+  onToggleNotifications,
+  onOpenPdfModal,
+  onResetDemoData,
+}: SettingsAndFamilyViewProps) {
+  const [subTab, setSubTab] = useState<'template' | 'family' | 'stats' | 'sync'>('template');
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Formulář pro přidání do týdenní šablony
+  const [tplTitle, setTplTitle] = useState('');
+  const [tplBandId, setTplBandId] = useState(activeProfile.timeBands[0]?.id ?? 'morning');
+  const [tplDays, setTplDays] = useState<DayOfWeek[]>([1, 2, 3, 4, 5]);
+  const [tplMinutes, setTplMinutes] = useState(activeProfile.mode === 'child' ? 15 : 30);
+  const [tplHint, setTplHint] = useState('');
+  const [tplUrl, setTplUrl] = useState('');
+  const [tplColor, setTplColor] = useState<AccentColor>('teal');
+  const [tplIcon, setTplIcon] = useState<IconKey>(
+    activeProfile.mode === 'child' ? 'star' : 'briefcase'
+  );
+  const [tplRoutine, setTplRoutine] = useState(true);
+
+  // Formulář nového profilu
+  const [newName, setNewName] = useState('');
+  const [newAge, setNewAge] = useState('');
+  const [newMode, setNewMode] = useState<ProfileMode>('child');
+  const [newAgeGroup, setNewAgeGroup] = useState<ChildAgeGroup>('preschool');
+  const [pinDraft, setPinDraft] = useState(state.parentPin);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 3200);
+  };
+
+  const profileTemplates = useMemo(
+    () => state.weeklyTemplates.filter((t) => t.profileId === activeProfile.id),
+    [state.weeklyTemplates, activeProfile.id]
+  );
+
+  const toggleDaySelection = (day: DayOfWeek) => {
+    setTplDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+    );
+  };
+
+  const handleAddTemplate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tplTitle.trim() || tplDays.length === 0) return;
+
+    const created: WeeklyTemplateItem[] = tplDays.map((dayOfWeek) => ({
+      id: generateId(`tpl-d${dayOfWeek}`),
+      profileId: activeProfile.id,
+      dayOfWeek,
+      bandId: tplBandId,
+      title: tplTitle.trim(),
+      iconKey: tplIcon,
+      color: tplColor,
+      launchUrl: tplUrl.trim() || undefined,
+      launchLabel: tplUrl.trim() ? 'Otevřít odkaz' : undefined,
+      recommendedMinutes: Math.max(5, tplMinutes),
+      suggestedTimeLabel: tplHint.trim() || undefined,
+      isRoutine: tplRoutine,
+      active: true,
+    }));
+
+    onAddTemplateItems(created);
+    setTplTitle('');
+    setTplHint('');
+    setTplUrl('');
+    showToast(`Přidáno do týdenní šablony (${created.length} dnů).`);
+  };
+
+  // Statistiky za posledních 28 dnů
+  const todayISO = getTodayISO();
+  const last28Days = useMemo(
+    () => Array.from({ length: 28 }, (_, i) => addDays(todayISO, -(27 - i))),
+    [todayISO]
+  );
+
+  const profileItems = useMemo(
+    () => state.scheduleItems.filter((i) => i.profileId === activeProfile.id),
+    [state.scheduleItems, activeProfile.id]
+  );
+
+  const totalDoneCount = profileItems.filter((i) => i.status === 'done').length;
+  const totalLoggedMinutes = profileItems
+    .filter((i) => i.status === 'done')
+    .reduce((sum, i) => sum + (i.actualMinutes ?? i.recommendedMinutes), 0);
+
+  const activeDaysLast7 = useMemo(() => {
+    const last7 = new Set(Array.from({ length: 7 }, (_, i) => addDays(todayISO, -i)));
+    const activeDates = new Set(
+      profileItems
+        .filter((i) => i.status === 'done' && last7.has(i.date))
+        .map((i) => i.date)
+    );
+    return activeDates.size;
+  }, [profileItems, todayISO]);
+
+  const handleExportICS = () => {
+    const weekStart = getWeekStartISO(selectedDate);
+    const weekSet = new Set(Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)));
+    const weekItems = profileItems.filter((i) => weekSet.has(i.date));
+    downloadICSFile(
+      activeProfile,
+      weekItems,
+      `zivy-rozvrh-${activeProfile.name.toLowerCase()}-${weekStart}.ics`
+    );
+    showToast('Soubor .ics stažen — otevři ho v Android Kalendáři pro zobrazení i na hodinkách.');
+  };
+
+  const handleEnableNotifications = async () => {
+    const perm = await requestNotificationPermission();
+    if (perm === 'granted') {
+      onToggleNotifications(true);
+      sendScheduleNotification({
+        title: 'Živý Rozvrh — Připomínky aktivní',
+        body: 'Připomínky úkolů se teď zobrazí na Androidu i na tvých chytrých hodinkách.',
+      });
+      showToast('Notifikace povoleny a testovací oznámení odesláno!');
+    } else {
+      showToast('Prohlížeč notifikace nepovolil (zkontroluj oprávnění v nastavení).');
+    }
+  };
+
+  const handleCreateProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const created: FamilyProfile = {
+      id: generateId('prof'),
+      name: newName.trim(),
+      ageLabel: newAge.trim() || (newMode === 'adult' ? 'Dospělý' : 'Dítě'),
+      mode: newMode,
+      childAgeGroup: newMode === 'child' ? newAgeGroup : undefined,
+      theme: newMode === 'child' ? 'kids-playful' : 'minimal-light',
+      avatarColor: newMode === 'child' ? 'coral' : 'teal',
+      avatarIcon: newMode === 'child' ? 'star' : 'briefcase',
+      timeBands: newMode === 'child' ? DEFAULT_KIDS_BANDS : DEFAULT_ADULT_BANDS,
+      deadlinesEnabled: newMode === 'adult',
+      rewardConfig:
+        newMode === 'child'
+          ? { title: 'Víkendová odměna', targetStars: 20, rewardIcon: 'trophy' }
+          : undefined,
+    };
+    onSaveProfile(created);
+    onSelectProfile(created.id);
+    setNewName('');
+    setNewAge('');
+    showToast(`Profil ${created.name} byl vytvořen.`);
+  };
+
+  const notifPerm = getNotificationPermission();
+
+  return (
+    <section aria-label="Šablona, rodina, PDF a nastavení">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Šablona, Rodina & Nastavení</h1>
+          <p className="page-subtitle">
+            Aktivní profil: <strong>{activeProfile.name}</strong> ({activeProfile.ageLabel || activeProfile.mode})
+          </p>
+        </div>
+
+        <div className="toolbar-row">
+          <button type="button" className="btn btn-primary" onClick={onOpenPdfModal}>
+            <Printer size={16} /> PDF na ledničku
+          </button>
+          <div className="pill-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'template'}
+              className={`pill-tab ${subTab === 'template' ? 'active' : ''}`}
+              onClick={() => setSubTab('template')}
+            >
+              Šablona týdne
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'family'}
+              className={`pill-tab ${subTab === 'family' ? 'active' : ''}`}
+              onClick={() => setSubTab('family')}
+            >
+              Rodina & Mód
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'stats'}
+              className={`pill-tab ${subTab === 'stats' ? 'active' : ''}`}
+              onClick={() => setSubTab('stats')}
+            >
+              Statistiky
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'sync'}
+              className={`pill-tab ${subTab === 'sync' ? 'active' : ''}`}
+              onClick={() => setSubTab('sync')}
+            >
+              Cloud & Hodinky
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {toast && (
+        <div
+          className="rollover-banner"
+          style={{ background: 'var(--accent-sage-bg)', marginBottom: 16 }}
+          role="status"
+        >
+          <span className="rollover-text">{toast}</span>
+        </div>
+      )}
+
+      {/* ==================== 1. TÝDENNÍ ŠABLONA ==================== */}
+      {subTab === 'template' && (
+        <div className="form-grid" style={{ gap: 18 }}>
+          <div className="card card-pad">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: 17 }}>
+                  Výchozí týdenní šablona — {activeProfile.name}
+                </h2>
+                <p style={{ margin: '3px 0 0', fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+                  Nové týdny se z ní automaticky naplní. Ruční změny v konkrétním týdnu šablonu nezmění.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  onApplyTemplateToCurrentWeek();
+                  showToast('Aktuální týden byl aktualizován podle šablony (hotové bloky zůstaly zachovány).');
+                }}
+                id="btn-sync-template-week"
+              >
+                <RefreshCw size={15} /> Promítnout i do tohoto týdne
+              </button>
+            </div>
+
+            <form className="form-grid" onSubmit={handleAddTemplate}>
+              <div className="form-row-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="tpl-title">
+                    Nová pravidelná položka do šablony
+                  </label>
+                  <input
+                    id="tpl-title"
+                    className="input"
+                    value={tplTitle}
+                    onChange={(e) => setTplTitle(e.target.value)}
+                    placeholder={
+                      activeProfile.mode === 'child'
+                        ? 'Např. Zoubky, Hudebka, Fotbal…'
+                        : 'Např. Duolingo, Databricks, Běhání…'
+                    }
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="tpl-band">
+                    Časové pásmo
+                  </label>
+                  <select
+                    id="tpl-band"
+                    className="select"
+                    value={tplBandId}
+                    onChange={(e) => setTplBandId(e.target.value)}
+                  >
+                    {activeProfile.timeBands.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.label} ({b.hint})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="field">
+                <label className="field-label">Dny v týdnu</label>
+                <div className="quick-chips">
+                  {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      className={`chip-btn ${tplDays.includes(day) ? 'active' : ''}`}
+                      onClick={() => toggleDaySelection(day)}
+                    >
+                      {DAY_NAMES_SHORT[day]}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setTplDays([1, 2, 3, 4, 5, 6, 7])}
+                  >
+                    Každý den
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setTplDays([1, 2, 3, 4, 5])}
+                  >
+                    Po–Pá
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="tpl-mins">
+                    Doporučená délka (min)
+                  </label>
+                  <input
+                    id="tpl-mins"
+                    type="number"
+                    min={5}
+                    max={240}
+                    step={5}
+                    className="input"
+                    value={tplMinutes}
+                    onChange={(e) => setTplMinutes(Number(e.target.value))}
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="tpl-hint">
+                    Doporučený čas (nepovinné)
+                  </label>
+                  <input
+                    id="tpl-hint"
+                    className="input"
+                    value={tplHint}
+                    onChange={(e) => setTplHint(e.target.value)}
+                    placeholder="cca 19:00"
+                  />
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="tpl-url">
+                    Odkaz (nepovinné)
+                  </label>
+                  <input
+                    id="tpl-url"
+                    type="url"
+                    className="input"
+                    value={tplUrl}
+                    onChange={(e) => setTplUrl(e.target.value)}
+                    placeholder="https://www.duolingo.com/learn"
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label">Barva</label>
+                  <div className="color-swatch-row" style={{ marginTop: 4 }}>
+                    {ACCENTS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`color-swatch accent-${c} ${tplColor === c ? 'active' : ''}`}
+                        onClick={() => setTplColor(c)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="field">
+                <label className="field-label">Ikonka</label>
+                <div className="icon-picker-grid">
+                  {ALL_ICON_KEYS.slice(0, 18).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`icon-pick-btn ${tplIcon === k ? 'active' : ''}`}
+                      onClick={() => setTplIcon(k)}
+                    >
+                      <IconGraphic icon={k} size={22} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                  <input
+                    type="checkbox"
+                    checked={tplRoutine}
+                    onChange={(e) => setTplRoutine(e.target.checked)}
+                  />
+                  Denní rutina
+                </label>
+                <button type="submit" className="btn btn-primary">
+                  <Plus size={15} /> Přidat do šablony
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* SEZNAM POLOŽEK ŠABLONY PODLE DNŮ */}
+          <div className="cards-grid-2">
+            {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).map((day) => {
+              const dayTemplates = profileTemplates.filter((t) => t.dayOfWeek === day);
+              return (
+                <div key={day} className="card card-pad">
+                  <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>
+                    {DAY_NAMES_SHORT[day]} · {dayTemplates.length}{' '}
+                    {dayTemplates.length === 1
+                      ? 'položka'
+                      : dayTemplates.length >= 2 && dayTemplates.length <= 4
+                        ? 'položky'
+                        : 'položek'}
+                  </h3>
+                  {dayTemplates.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
+                      Volný den v šabloně.
+                    </p>
+                  ) : (
+                    <div className="band-cards">
+                      {dayTemplates.map((item) => {
+                        const bandLabel =
+                          activeProfile.timeBands.find((b) => b.id === item.bandId)?.label ??
+                          item.bandId;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`schedule-card accent-${item.color}`}
+                            style={{ padding: '9px 10px', opacity: item.active ? 1 : 0.45 }}
+                          >
+                            <IconGraphic icon={item.iconKey} size={20} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontWeight: 700, fontSize: 13.5 }}>{item.title}</div>
+                              <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                                {bandLabel} · {item.recommendedMinutes} min
+                                {item.suggestedTimeLabel ? ` · ${item.suggestedTimeLabel}` : ''}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost"
+                              onClick={() => onToggleTemplateItem(item.id)}
+                            >
+                              {item.active ? 'Aktivní' : 'Vypnuto'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost btn-danger"
+                              onClick={() => onDeleteTemplateItem(item.id)}
+                              aria-label="Smazat ze šablony"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 2. RODINA, MÓDY & PIN ==================== */}
+      {subTab === 'family' && (
+        <div className="form-grid" style={{ gap: 18 }}>
+          <div className="cards-grid-2">
+            {state.profiles.map((prof) => {
+              const isCurrent = prof.id === activeProfile.id;
+              return (
+                <div key={prof.id} className="card card-pad form-grid" style={{ gap: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div className={`profile-avatar accent-${prof.avatarColor}`} style={{ background: 'var(--item-accent-bg)' }}>
+                        <IconGraphic icon={prof.avatarIcon} size={22} />
+                      </div>
+                      <div>
+                        <strong style={{ fontSize: 16 }}>{prof.name}</strong>
+                        <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                          {prof.mode === 'adult'
+                            ? 'Dospělý · minimalistický mód'
+                            : `Dětský mód · ${
+                                prof.childAgeGroup === 'preschool'
+                                  ? 'Předškolák (obrázky)'
+                                  : 'Školák (obrázky + čas)'
+                              }`}
+                          {prof.ageLabel ? ` · ${prof.ageLabel}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    {!isCurrent ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => onSelectProfile(prof.id)}
+                      >
+                        Přepnout
+                      </button>
+                    ) : (
+                      <span className="badge badge-accent">Aktivní</span>
+                    )}
+                  </div>
+
+                  {/* ÚPRAVA JMÉNA A VĚKU */}
+                  <div className="form-row-2">
+                    <div className="field">
+                      <label className="field-label">Jméno</label>
+                      <input
+                        className="input"
+                        value={prof.name}
+                        onChange={(e) => onSaveProfile({ ...prof, name: e.target.value })}
+                      />
+                    </div>
+                    <div className="field">
+                      <label className="field-label">Popisek / věk</label>
+                      <input
+                        className="input"
+                        value={prof.ageLabel ?? ''}
+                        onChange={(e) => onSaveProfile({ ...prof, ageLabel: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  {prof.mode === 'adult' ? (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${prof.theme === 'minimal-light' ? 'btn-primary' : ''}`}
+                        onClick={() => onSaveProfile({ ...prof, theme: 'minimal-light' })}
+                      >
+                        <Sun size={14} /> Světlý minimalismus
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${prof.theme === 'minimal-dark' ? 'btn-primary' : ''}`}
+                        onClick={() => onSaveProfile({ ...prof, theme: 'minimal-dark' })}
+                      >
+                        <Moon size={14} /> Tmavý minimalismus
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="form-row-2">
+                        <div className="field">
+                          <label className="field-label">Úroveň dětského módu</label>
+                          <select
+                            className="select"
+                            value={prof.childAgeGroup ?? 'preschool'}
+                            onChange={(e) =>
+                              onSaveProfile({
+                                ...prof,
+                                childAgeGroup: e.target.value as ChildAgeGroup,
+                              })
+                            }
+                          >
+                            <option value="preschool">Předškolák (3–5 let · velké obrázky)</option>
+                            <option value="school">Školák (6–10 let · obrázky + časovač)</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label className="field-label">Cíl hvězdiček za týden</label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={100}
+                            className="input"
+                            value={prof.rewardConfig?.targetStars ?? 20}
+                            onChange={(e) =>
+                              onSaveProfile({
+                                ...prof,
+                                rewardConfig: {
+                                  title: prof.rewardConfig?.title ?? 'Týdenní odměna',
+                                  rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
+                                  targetStars: Math.max(5, Number(e.target.value)),
+                                },
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="field">
+                        <label className="field-label">Týdenní odměna (zobrazí se v appce i v PDF na ledničku)</label>
+                        <input
+                          className="input"
+                          value={prof.rewardConfig?.title ?? ''}
+                          onChange={(e) =>
+                            onSaveProfile({
+                              ...prof,
+                              rewardConfig: {
+                                title: e.target.value,
+                                targetStars: prof.rewardConfig?.targetStars ?? 20,
+                                rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
+                              },
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => onActivateKidLock(prof.id)}
+                        >
+                          <Lock size={14} /> Zamknout tablet/mobil pro {prof.name}
+                        </button>
+
+                        {state.profiles.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={() => onDeleteProfile(prof.id)}
+                          >
+                            <Trash2 size={14} /> Odebrat
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* RODIČOVSKÝ PIN + PŘIDAT NOVÉHO ČLENA */}
+          <div className="cards-grid-2">
+            <div className="card card-pad form-grid">
+              <h3 style={{ margin: 0, fontSize: 16 }}>
+                <Lock size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                Rodičovský PIN zámek
+              </h3>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+                Když zamkneš aplikaci v dětském módu, dítě si může jen odškrtávat úkoly a sbírat hvězdičky. Pro návrat do profilu rodiče se zadá tento 4místný PIN.
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  className="input mono"
+                  maxLength={4}
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="1234"
+                  style={{ maxWidth: 120 }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    if (pinDraft.length === 4) {
+                      onUpdateParentPin(pinDraft);
+                      showToast('Rodičovský PIN byl aktualizován.');
+                    } else {
+                      showToast('PIN musí mít přesně 4 číslice.');
+                    }
+                  }}
+                >
+                  Uložit PIN
+                </button>
+              </div>
+            </div>
+
+            <form className="card card-pad form-grid" onSubmit={handleCreateProfile}>
+              <h3 style={{ margin: 0, fontSize: 16 }}>
+                <UserPlus size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                Přidat člena rodiny
+              </h3>
+              <div className="form-row-2">
+                <input
+                  className="input"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Jméno (např. Maminka, Eliška)"
+                  required
+                />
+                <input
+                  className="input"
+                  value={newAge}
+                  onChange={(e) => setNewAge(e.target.value)}
+                  placeholder="Věk / role (např. 6 let)"
+                />
+              </div>
+              <div className="form-row-2">
+                <select
+                  className="select"
+                  value={newMode}
+                  onChange={(e) => setNewMode(e.target.value as ProfileMode)}
+                >
+                  <option value="child">Dětský mód (obrázky + ⭐)</option>
+                  <option value="adult">Dospělý mód (minimalistický)</option>
+                </select>
+                {newMode === 'child' && (
+                  <select
+                    className="select"
+                    value={newAgeGroup}
+                    onChange={(e) => setNewAgeGroup(e.target.value as ChildAgeGroup)}
+                  >
+                    <option value="preschool">Předškolák (3–5 let)</option>
+                    <option value="school">Školák (6–10 let)</option>
+                  </select>
+                )}
+              </div>
+              <button type="submit" className="btn btn-primary">
+                <Plus size={15} /> Vytvořit profil
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 3. STATISTIKY & MOTIVACE ==================== */}
+      {subTab === 'stats' && (
+        <div className="form-grid" style={{ gap: 18 }}>
+          <div className="cards-grid-3">
+            <div className="card card-pad">
+              <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
+                TÝDENNÍ RYTMUS (ŠETRNÁ SÉRIE)
+              </div>
+              <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>
+                {activeDaysLast7} / 7 dnů
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+                Jeden volný den ti sérii nezničí — důležitá je pohoda a pravidelnost.
+              </div>
+            </div>
+
+            <div className="card card-pad">
+              <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
+                SPLNĚNÉ BLOKY CELKEM
+              </div>
+              <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{totalDoneCount}</div>
+              <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+                Profil: {activeProfile.name}
+              </div>
+            </div>
+
+            <div className="card card-pad">
+              <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
+                ZAZNAMENANÝ ČAS PRÁCE & UČENÍ
+              </div>
+              <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }} className="mono">
+                {formatDuration(totalLoggedMinutes)}
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+                Součet všech dokončených bloků
+              </div>
+            </div>
+          </div>
+
+          <div className="card card-pad">
+            <h2 style={{ margin: '0 0 6px', fontSize: 17 }}>
+              Mozaika pravidelnosti (posledních 28 dnů)
+            </h2>
+            <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--ink-secondary)' }}>
+              Tmavší zelená = více splněných bloků v daný den.
+            </p>
+            <div className="heatmap-grid" aria-label="Heatmapa splněných dnů">
+              {last28Days.map((dateISO) => {
+                const count = profileItems.filter(
+                  (i) => i.date === dateISO && i.status === 'done'
+                ).length;
+                const lvl = count === 0 ? '' : count === 1 ? 'lvl-1' : count <= 3 ? 'lvl-2' : 'lvl-3';
+                return (
+                  <div
+                    key={dateISO}
+                    className={`heatmap-cell ${lvl}`}
+                    title={`${dateISO}: ${count} splněných bloků`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 4. CLOUD (FIREBASE) & HODINKY ==================== */}
+      {subTab === 'sync' && (
+        <div className="cards-grid-2">
+          <div className="card card-pad form-grid">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Cloud size={22} />
+              <h2 style={{ margin: 0, fontSize: 17 }}>
+                Firebase Auth (Google) & Firestore Sync
+              </h2>
+            </div>
+
+            <div className="sync-chip" style={{ alignSelf: 'flex-start' }}>
+              <span
+                className={`sync-dot ${
+                  syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
+                }`}
+              />
+              {syncStatus === 'synced' && 'Synchronizováno s Cloud Firestore'}
+              {syncStatus === 'syncing' && 'Synchronizuji…'}
+              {syncStatus === 'offline' && 'Offline režim (změny se odešlou po připojení)'}
+              {syncStatus === 'local' && 'Lokální režim (uloženo v prohlížeči)'}
+              {syncStatus === 'error' && `Chyba: ${syncError || 'nelze synchronizovat'}`}
+            </div>
+
+            {isFirebaseConfigured ? (
+              user ? (
+                <div className="form-grid" style={{ gap: 10 }}>
+                  <p style={{ margin: 0, fontSize: 14 }}>
+                    Přihlášen jako <strong>{user.displayName || user.email}</strong>. Rozvrh se automaticky synchronizuje mezi mobilem a notebookem v reálném čase.
+                  </p>
+                  <button type="button" className="btn" onClick={onSignOut}>
+                    <LogOut size={15} /> Odhlásit se
+                  </button>
+                </div>
+              ) : (
+                <div className="form-grid" style={{ gap: 10 }}>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-secondary)' }}>
+                    Přihlas se Google účtem pro okamžitou synchronizaci mezi Android telefonem a notebookem.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() =>
+                      onSignIn().catch((e) =>
+                        showToast(e instanceof Error ? e.message : 'Přihlášení se nezdařilo.')
+                      )
+                    }
+                  >
+                    <LogIn size={16} /> Přihlásit se přes Google
+                  </button>
+                </div>
+              )
+            ) : (
+              <div className="bookmark-box">
+                <strong>Aplikace je 100% připravena na tvůj Firebase projekt:</strong>
+                <p style={{ margin: '6px 0 0' }}>
+                  Aktuálně běží v lokálním offline režimu. Pro zapnutí Google přihlášení a Firestore synchronizace zkopíruj <code>.env.example</code> do <code>.env</code> a doplň webovou konfiguraci ze svého projektu ve Firebase Console (podrobný návod je v <code>README.md</code>).
+                </p>
+              </div>
+            )}
+
+            <div style={{ paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                onClick={() => {
+                  onResetDemoData();
+                  showToast('Ukázková rodinná data byla obnovena.');
+                }}
+              >
+                <RotateCcw size={14} /> Obnovit výchozí ukázková data
+              </button>
+            </div>
+          </div>
+
+          <div className="card card-pad form-grid">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Watch size={22} />
+              <h2 style={{ margin: 0, fontSize: 17 }}>
+                Android notifikace & chytré hodinky
+              </h2>
+            </div>
+
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+              Běžné chytré hodinky spárované s Androidem spolehlivě zrcadlí systémové notifikace telefonu (s vibrací, názvem bloku i doporučenou délkou). Export <code>.ics</code> navíc propíše týdenní bloky do kalendáře v mobilu i hodinkách.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleEnableNotifications}
+              >
+                <Bell size={16} />
+                {notifPerm === 'granted'
+                  ? 'Odeslat testovací notifikaci na telefon / hodinky'
+                  : 'Povolit připomínky (Android + hodinky)'}
+              </button>
+
+              <button
+                type="button"
+                className="btn"
+                onClick={handleExportICS}
+                id="btn-export-ics"
+              >
+                <Calendar size={16} />
+                <Download size={15} />
+                Stáhnout aktuální týden do kalendáře (.ics)
+              </button>
+            </div>
+
+            <div className="bookmark-box" style={{ fontSize: 12.5 }}>
+              <strong>Tip pro Android + chytré hodinky:</strong>
+              <br />
+              1. Přidej si aplikaci na plochu v Chrome (<em>Menu → Přidat na plochu</em>).
+              <br />
+              2. V aplikaci tvých hodinek povol zrcadlení oznámení pro <em>Chrome / Živý Rozvrh</em>.
+              <br />
+              3. Do bloků v rozvrhu piš doporučený čas (např. <code>cca 19:30</code>) — notifikace se ti ozve na zápěstí a po kliknutí na mobilu rovnou otevře Duolingo / Databricks.
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

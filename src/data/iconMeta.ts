@@ -1,0 +1,36 @@
+import type { IconKey } from '../types/models';
+
+export const ICON_LABELS: Record<IconKey, string> = {
+  sun: 'Sluníčko / Ráno',
+  'cloud-sun': 'Dopoledne',
+  sunset: 'Odpoledne',
+  moon: 'Měsíček / Večer',
+  toothbrush: 'Čištění zoubků',
+  tshirt: 'Oblékání',
+  breakfast: 'Snídaně / Jídlo',
+  backpack: 'Aktovka / Školka',
+  toys: 'Úklid hraček',
+  book: 'Čtení / Knížka',
+  duolingo: 'Duolingo / Jazyky',
+  databricks: 'Databricks / Data',
+  globe: 'Studijní web',
+  laptop: 'Počítač / Práce',
+  soccer: 'Fotbal / Sport',
+  music: 'Hudebka',
+  art: 'Malování / Tvoření',
+  bath: 'Koupání',
+  bed: 'Spinkání / Pohádka',
+  bike: 'Kolo / Venku',
+  pencil: 'Domácí úkoly',
+  heart: 'Srdíčko / Rodina',
+  star: 'Hvězdička',
+  trophy: 'Odměna / Pohár',
+  dumbbell: 'Cvičení',
+  briefcase: 'Projekt / Práce',
+  brain: 'Opakování učiva',
+  rocket: 'Raketka / Cíl',
+  coffee: 'Ranní rituál',
+  check: 'Splněno',
+};
+
+export const ALL_ICON_KEYS = Object.keys(ICON_LABELS) as IconKey[];
