@@ -23,8 +23,8 @@ export function sendScheduleNotification(options: {
 
   const notification = new Notification(options.title, {
     body: options.body,
-    icon: '/pwa-icon.svg',
-    badge: '/favicon.svg',
+    icon: `${import.meta.env.BASE_URL}pwa-icon.svg`,
+    badge: `${import.meta.env.BASE_URL}favicon.svg`,
     tag: `zivy-rozvrh-${Date.now()}`,
   });
 

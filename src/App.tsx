@@ -343,7 +343,11 @@ export default function App() {
         {/* ==================== DESKTOP SIDEBAR ==================== */}
         <aside className="sidebar" aria-label="Hlavní navigace">
           <div className="brand-lockup">
-            <img src="/pwa-icon.svg" alt="Živý Rozvrh" className="brand-mark" />
+            <img
+              src={`${import.meta.env.BASE_URL}pwa-icon.svg`}
+              alt="Živý Rozvrh"
+              className="brand-mark"
+            />
             <div>
               <p className="brand-title">Živý Rozvrh</p>
               <p className="brand-sub">Rodinný PWA plánovač</p>
