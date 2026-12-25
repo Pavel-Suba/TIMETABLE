@@ -66,6 +66,7 @@ export interface FamilyProfile {
   theme: ThemePreference;
   avatarColor: AccentColor;
   avatarIcon: IconKey;
+  avatarEmoji?: string;
   timeBands: TimeBand[];
   deadlinesEnabled: boolean;
   rewardConfig?: RewardConfig;

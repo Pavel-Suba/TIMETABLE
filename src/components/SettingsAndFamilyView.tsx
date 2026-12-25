@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
@@ -16,6 +16,7 @@ import {
   Trash2,
   UserPlus,
   Watch,
+  X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type {
@@ -42,10 +43,15 @@ import {
   sendScheduleNotification,
 } from '../utils/notifications';
 import { DEFAULT_ADULT_BANDS, DEFAULT_KIDS_BANDS } from '../data/seedData';
-import { generateId } from '../store/workspaceLogic';
+import {
+  canDeleteProfile,
+  generateId,
+  getProfileDeletionSummary,
+} from '../store/workspaceLogic';
 import type { SyncStatus } from '../store/useWorkspaceStore';
-import { ALL_ICON_KEYS } from '../data/iconMeta';
+import { ALL_ICON_KEYS, ICON_LABELS } from '../data/iconMeta';
 import { IconGraphic } from './IconGraphic';
+import { ProfileAvatar } from './ProfileAvatar';
 
 export type SettingsSubTab = 'template' | 'family' | 'stats' | 'sync';
 
@@ -75,6 +81,39 @@ interface SettingsAndFamilyViewProps {
 }
 
 const ACCENTS: AccentColor[] = ['teal', 'sage', 'terracotta', 'amber', 'sky', 'coral', 'slate'];
+
+const ACCENT_LABELS: Record<AccentColor, string> = {
+  teal: 'Tyrkysová',
+  sage: 'Šalvějová',
+  terracotta: 'Terakotová',
+  amber: 'Jantarová',
+  sky: 'Nebeská',
+  coral: 'Korálová',
+  slate: 'Břidlicová',
+};
+
+const PROFILE_EMOJIS = [
+  '👨',
+  '👩',
+  '🧑',
+  '👴',
+  '👵',
+  '👧',
+  '👦',
+  '🧒',
+  '👶',
+  '⭐',
+  '❤️',
+  '🚀',
+  '🦄',
+  '🐶',
+  '🐱',
+  '⚽',
+  '🎨',
+  '📚',
+  '☕',
+  '💼',
+];
 
 export function SettingsAndFamilyView({
   initialSubTab = 'template',
@@ -121,7 +160,36 @@ export function SettingsAndFamilyView({
   const [newAge, setNewAge] = useState('');
   const [newMode, setNewMode] = useState<ProfileMode>('child');
   const [newAgeGroup, setNewAgeGroup] = useState<ChildAgeGroup>('preschool');
+  const [newAvatarColor, setNewAvatarColor] = useState<AccentColor>('coral');
+  const [newAvatarMode, setNewAvatarMode] = useState<'emoji' | 'icon'>('emoji');
+  const [newAvatarEmoji, setNewAvatarEmoji] = useState('⭐');
+  const [newAvatarIcon, setNewAvatarIcon] = useState<IconKey>('star');
+  const [hasCustomAvatarStyle, setHasCustomAvatarStyle] = useState(false);
   const [pinDraft, setPinDraft] = useState(state.parentPin);
+  const [profileIdToDelete, setProfileIdToDelete] = useState<string | null>(null);
+
+  const pendingDeleteProfile = profileIdToDelete
+    ? state.profiles.find((p) => p.id === profileIdToDelete) ?? null
+    : null;
+
+  const pendingDeleteSummary = useMemo(
+    () =>
+      pendingDeleteProfile
+        ? getProfileDeletionSummary(state, pendingDeleteProfile.id)
+        : null,
+    [pendingDeleteProfile, state]
+  );
+
+  useEffect(() => {
+    if (!pendingDeleteProfile) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProfileIdToDelete(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDeleteProfile]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -229,8 +297,9 @@ export function SettingsAndFamilyView({
       mode: newMode,
       childAgeGroup: newMode === 'child' ? newAgeGroup : undefined,
       theme: newMode === 'child' ? 'kids-playful' : 'minimal-light',
-      avatarColor: newMode === 'child' ? 'coral' : 'teal',
-      avatarIcon: newMode === 'child' ? 'star' : 'briefcase',
+      avatarColor: newAvatarColor,
+      avatarIcon: newAvatarIcon,
+      avatarEmoji: newAvatarMode === 'emoji' ? newAvatarEmoji : undefined,
       timeBands: newMode === 'child' ? DEFAULT_KIDS_BANDS : DEFAULT_ADULT_BANDS,
       deadlinesEnabled: newMode === 'adult',
       rewardConfig:
@@ -242,6 +311,10 @@ export function SettingsAndFamilyView({
     onSelectProfile(created.id);
     setNewName('');
     setNewAge('');
+    setHasCustomAvatarStyle(false);
+    setNewAvatarColor(newMode === 'child' ? 'coral' : 'teal');
+    setNewAvatarEmoji(newMode === 'child' ? '⭐' : '💼');
+    setNewAvatarIcon(newMode === 'child' ? 'star' : 'briefcase');
     showToast(`Profil ${created.name} byl vytvořen.`);
   };
 
@@ -572,170 +645,219 @@ export function SettingsAndFamilyView({
       )}
 
       {/* ==================== 2. RODINA, MÓDY & PIN ==================== */}
-      {subTab === 'family' && (
-        <div className="form-grid" style={{ gap: 18 }}>
-          <div className="cards-grid-2">
-            {state.profiles.map((prof) => {
-              const isCurrent = prof.id === activeProfile.id;
-              return (
-                <div key={prof.id} className="card card-pad form-grid" style={{ gap: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div className={`profile-avatar accent-${prof.avatarColor}`} style={{ background: 'var(--item-accent-bg)' }}>
-                        <IconGraphic icon={prof.avatarIcon} size={22} />
-                      </div>
-                      <div>
-                        <strong style={{ fontSize: 16 }}>{prof.name}</strong>
-                        <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-                          {prof.mode === 'adult'
-                            ? 'Dospělý · minimalistický mód'
-                            : `Dětský mód · ${
-                                prof.childAgeGroup === 'preschool'
-                                  ? 'Předškolák (obrázky)'
-                                  : 'Školák (obrázky + čas)'
-                              }`}
-                          {prof.ageLabel ? ` · ${prof.ageLabel}` : ''}
-                        </div>
-                      </div>
-                    </div>
+      {subTab === 'family' && (() => {
+        const adultProfiles = state.profiles.filter((p) => p.mode === 'adult');
+        const childProfiles = state.profiles.filter((p) => p.mode === 'child');
 
-                    {!isCurrent ? (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        onClick={() => onSelectProfile(prof.id)}
-                      >
-                        Přepnout
-                      </button>
-                    ) : (
-                      <span className="badge badge-accent">Aktivní</span>
-                    )}
+        const renderProfileCard = (prof: FamilyProfile) => {
+          const isCurrent = prof.id === activeProfile.id;
+          const deletionCheck = canDeleteProfile(state, prof.id);
+          return (
+            <div key={prof.id} className="card card-pad form-grid" style={{ gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className={`profile-avatar accent-${prof.avatarColor}`} style={{ background: 'var(--item-accent-bg)' }}>
+                    <ProfileAvatar icon={prof.avatarIcon} emoji={prof.avatarEmoji} size={22} />
+                  </div>
+                  <div>
+                    <strong style={{ fontSize: 16 }}>{prof.name}</strong>
+                    <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                      {prof.mode === 'adult'
+                        ? 'Dospělý · minimalistický mód'
+                        : `Dětský mód · ${
+                            prof.childAgeGroup === 'preschool'
+                              ? 'Předškolák (obrázky)'
+                              : 'Školák (obrázky + čas)'
+                          }`}
+                      {prof.ageLabel ? ` · ${prof.ageLabel}` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {!isCurrent ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={() => onSelectProfile(prof.id)}
+                  >
+                    Přepnout
+                  </button>
+                ) : (
+                  <span className="badge badge-accent">Aktivní</span>
+                )}
+              </div>
+
+              {/* ÚPRAVA JMÉNA A VĚKU */}
+              <div className="form-row-2">
+                <div className="field">
+                  <label className="field-label">Jméno</label>
+                  <input
+                    className="input"
+                    value={prof.name}
+                    onChange={(e) => onSaveProfile({ ...prof, name: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label">Popisek / věk</label>
+                  <input
+                    className="input"
+                    value={prof.ageLabel ?? ''}
+                    onChange={(e) => onSaveProfile({ ...prof, ageLabel: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {prof.mode === 'adult' ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${prof.theme === 'minimal-light' ? 'btn-primary' : ''}`}
+                      style={{ padding: '6px 9px' }}
+                      onClick={() => onSaveProfile({ ...prof, theme: 'minimal-light' })}
+                    >
+                      <Sun size={14} /> Světlý minimalismus
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${prof.theme === 'minimal-dark' ? 'btn-primary' : ''}`}
+                      style={{ padding: '6px 9px' }}
+                      onClick={() => onSaveProfile({ ...prof, theme: 'minimal-dark' })}
+                    >
+                      <Moon size={14} /> Tmavý minimalismus
+                    </button>
                   </div>
 
-                  {/* ÚPRAVA JMÉNA A VĚKU */}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    style={{ marginLeft: 'auto' }}
+                    disabled={!deletionCheck.allowed}
+                    title={
+                      deletionCheck.allowed
+                        ? `Odebrat profil ${prof.name}`
+                        : deletionCheck.reason
+                    }
+                    onClick={() => setProfileIdToDelete(prof.id)}
+                  >
+                    <Trash2 size={14} /> Odebrat
+                  </button>
+                </div>
+              ) : (
+                <>
                   <div className="form-row-2">
                     <div className="field">
-                      <label className="field-label">Jméno</label>
-                      <input
-                        className="input"
-                        value={prof.name}
-                        onChange={(e) => onSaveProfile({ ...prof, name: e.target.value })}
-                      />
+                      <label className="field-label">Úroveň dětského módu</label>
+                      <select
+                        className="select"
+                        value={prof.childAgeGroup ?? 'preschool'}
+                        onChange={(e) =>
+                          onSaveProfile({
+                            ...prof,
+                            childAgeGroup: e.target.value as ChildAgeGroup,
+                          })
+                        }
+                      >
+                        <option value="preschool">Předškolák (3–5 let)</option>
+                        <option value="school">Školák (6–10 let)</option>
+                      </select>
                     </div>
                     <div className="field">
-                      <label className="field-label">Popisek / věk</label>
+                      <label className="field-label">Cíl hvězdiček za týden</label>
                       <input
+                        type="number"
+                        min={5}
+                        max={100}
                         className="input"
-                        value={prof.ageLabel ?? ''}
-                        onChange={(e) => onSaveProfile({ ...prof, ageLabel: e.target.value })}
+                        value={prof.rewardConfig?.targetStars ?? 20}
+                        onChange={(e) =>
+                          onSaveProfile({
+                            ...prof,
+                            rewardConfig: {
+                              title: prof.rewardConfig?.title ?? 'Týdenní odměna',
+                              rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
+                              targetStars: Math.max(5, Number(e.target.value)),
+                            },
+                          })
+                        }
                       />
                     </div>
                   </div>
 
-                  {prof.mode === 'adult' ? (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${prof.theme === 'minimal-light' ? 'btn-primary' : ''}`}
-                        onClick={() => onSaveProfile({ ...prof, theme: 'minimal-light' })}
-                      >
-                        <Sun size={14} /> Světlý minimalismus
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${prof.theme === 'minimal-dark' ? 'btn-primary' : ''}`}
-                        onClick={() => onSaveProfile({ ...prof, theme: 'minimal-dark' })}
-                      >
-                        <Moon size={14} /> Tmavý minimalismus
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="form-row-2">
-                        <div className="field">
-                          <label className="field-label">Úroveň dětského módu</label>
-                          <select
-                            className="select"
-                            value={prof.childAgeGroup ?? 'preschool'}
-                            onChange={(e) =>
-                              onSaveProfile({
-                                ...prof,
-                                childAgeGroup: e.target.value as ChildAgeGroup,
-                              })
-                            }
-                          >
-                            <option value="preschool">Předškolák (3–5 let · velké obrázky)</option>
-                            <option value="school">Školák (6–10 let · obrázky + časovač)</option>
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label className="field-label">Cíl hvězdiček za týden</label>
-                          <input
-                            type="number"
-                            min={5}
-                            max={100}
-                            className="input"
-                            value={prof.rewardConfig?.targetStars ?? 20}
-                            onChange={(e) =>
-                              onSaveProfile({
-                                ...prof,
-                                rewardConfig: {
-                                  title: prof.rewardConfig?.title ?? 'Týdenní odměna',
-                                  rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
-                                  targetStars: Math.max(5, Number(e.target.value)),
-                                },
-                              })
-                            }
-                          />
-                        </div>
-                      </div>
+                  <div className="field">
+                    <label className="field-label">Týdenní odměna (zobrazí se v appce i v PDF na ledničku)</label>
+                    <input
+                      className="input"
+                      value={prof.rewardConfig?.title ?? ''}
+                      onChange={(e) =>
+                        onSaveProfile({
+                          ...prof,
+                          rewardConfig: {
+                            title: e.target.value,
+                            targetStars: prof.rewardConfig?.targetStars ?? 20,
+                            rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
+                          },
+                        })
+                      }
+                    />
+                  </div>
 
-                      <div className="field">
-                        <label className="field-label">Týdenní odměna (zobrazí se v appce i v PDF na ledničku)</label>
-                        <input
-                          className="input"
-                          value={prof.rewardConfig?.title ?? ''}
-                          onChange={(e) =>
-                            onSaveProfile({
-                              ...prof,
-                              rewardConfig: {
-                                title: e.target.value,
-                                targetStars: prof.rewardConfig?.targetStars ?? 20,
-                                rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
-                              },
-                            })
-                          }
-                        />
-                      </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => onActivateKidLock(prof.id)}
+                    >
+                      <Lock size={14} /> Zamknout tablet/mobil pro {prof.name}
+                    </button>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => onActivateKidLock(prof.id)}
-                        >
-                          <Lock size={14} /> Zamknout tablet/mobil pro {prof.name}
-                        </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      style={{ marginLeft: 'auto' }}
+                      disabled={!deletionCheck.allowed}
+                      title={
+                        deletionCheck.allowed
+                          ? `Odebrat profil ${prof.name}`
+                          : deletionCheck.reason
+                      }
+                      onClick={() => setProfileIdToDelete(prof.id)}
+                    >
+                      <Trash2 size={14} /> Odebrat
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        };
 
-                        {state.profiles.length > 1 && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger"
-                            onClick={() => onDeleteProfile(prof.id)}
-                          >
-                            <Trash2 size={14} /> Odebrat
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
+        return (
+          <div className="form-grid" style={{ gap: 18 }}>
+            {adultProfiles.length > 0 && (
+              <div className="form-grid" style={{ gap: 10 }}>
+                <h3 style={{ margin: 0, fontSize: 15, color: 'var(--ink-secondary)' }}>
+                  Dospělí ({adultProfiles.length})
+                </h3>
+                <div className="cards-grid-2">
+                  {adultProfiles.map(renderProfileCard)}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            )}
+
+            {childProfiles.length > 0 && (
+              <div className="form-grid" style={{ gap: 10 }}>
+                <h3 style={{ margin: 0, fontSize: 15, color: 'var(--ink-secondary)' }}>
+                  Děti ({childProfiles.length})
+                </h3>
+                <div className="cards-grid-2">
+                  {childProfiles.map(renderProfileCard)}
+                </div>
+              </div>
+            )}
 
           {/* RODIČOVSKÝ PIN + PŘIDAT NOVÉHO ČLENA */}
-          <div className="cards-grid-2">
+          <div className="cards-grid-2" style={{ alignItems: 'start' }}>
             <div className="card card-pad form-grid">
               <h3 style={{ margin: 0, fontSize: 16 }}>
                 <Lock size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
@@ -771,16 +893,68 @@ export function SettingsAndFamilyView({
             </div>
 
             <form className="card card-pad form-grid" onSubmit={handleCreateProfile}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>
-                <UserPlus size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-                Přidat člena rodiny
-              </h3>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <h3 style={{ margin: 0, fontSize: 16 }}>
+                  <UserPlus size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                  Přidat člena rodiny
+                </h3>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div
+                    className={`profile-avatar accent-${newAvatarColor}`}
+                    style={{
+                      width: 34,
+                      height: 34,
+                      flexShrink: 0,
+                      background: 'var(--item-accent-bg)',
+                    }}
+                    title={`Náhled avatara (${ACCENT_LABELS[newAvatarColor]})`}
+                  >
+                    <ProfileAvatar
+                      icon={newAvatarIcon}
+                      emoji={newAvatarMode === 'emoji' ? newAvatarEmoji : undefined}
+                      size={20}
+                    />
+                  </div>
+                  <div
+                    className="color-swatch-row"
+                    role="group"
+                    aria-label="Barva podbarvení profilu"
+                    style={{ gap: 5, flexWrap: 'nowrap' }}
+                  >
+                    {ACCENTS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`color-swatch accent-${c} ${newAvatarColor === c ? 'active' : ''}`}
+                        style={{ width: 22, height: 22 }}
+                        title={ACCENT_LABELS[c]}
+                        aria-label={`Barva ${ACCENT_LABELS[c]}`}
+                        aria-pressed={newAvatarColor === c}
+                        onClick={() => {
+                          setNewAvatarColor(c);
+                          setHasCustomAvatarStyle(true);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <div className="form-row-2">
                 <input
                   className="input"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Jméno (např. Maminka, Eliška)"
+                  placeholder="Jméno (např. Eliška)"
                   required
                 />
                 <input
@@ -790,14 +964,23 @@ export function SettingsAndFamilyView({
                   placeholder="Věk / role (např. 6 let)"
                 />
               </div>
+
               <div className="form-row-2">
                 <select
                   className="select"
                   value={newMode}
-                  onChange={(e) => setNewMode(e.target.value as ProfileMode)}
+                  onChange={(e) => {
+                    const nextMode = e.target.value as ProfileMode;
+                    setNewMode(nextMode);
+                    if (!hasCustomAvatarStyle) {
+                      setNewAvatarColor(nextMode === 'child' ? 'coral' : 'teal');
+                      setNewAvatarEmoji(nextMode === 'child' ? '⭐' : '💼');
+                      setNewAvatarIcon(nextMode === 'child' ? 'star' : 'briefcase');
+                    }
+                  }}
                 >
-                  <option value="child">Dětský mód (obrázky + ⭐)</option>
-                  <option value="adult">Dospělý mód (minimalistický)</option>
+                  <option value="child">Dětský mód (⭐)</option>
+                  <option value="adult">Dospělý mód</option>
                 </select>
                 {newMode === 'child' && (
                   <select
@@ -810,13 +993,92 @@ export function SettingsAndFamilyView({
                   </select>
                 )}
               </div>
+
+              <div className="field">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <label className="field-label" style={{ margin: 0 }}>
+                    Avatar
+                  </label>
+                  <div className="pill-tabs" style={{ padding: 2 }}>
+                    <button
+                      type="button"
+                      className={`pill-tab ${newAvatarMode === 'emoji' ? 'active' : ''}`}
+                      style={{ padding: '3px 8px', fontSize: 12 }}
+                      onClick={() => setNewAvatarMode('emoji')}
+                    >
+                      Emotikony
+                    </button>
+                    <button
+                      type="button"
+                      className={`pill-tab ${newAvatarMode === 'icon' ? 'active' : ''}`}
+                      style={{ padding: '3px 8px', fontSize: 12 }}
+                      onClick={() => setNewAvatarMode('icon')}
+                    >
+                      Ikonky
+                    </button>
+                  </div>
+                </div>
+
+                {newAvatarMode === 'emoji' ? (
+                  <div
+                    className="icon-picker-grid"
+                    role="group"
+                    aria-label="Výběr emotikony avatara"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))', gap: 5 }}
+                  >
+                    {PROFILE_EMOJIS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className={`icon-pick-btn ${newAvatarEmoji === emoji ? 'active' : ''}`}
+                        style={{ height: 36, fontSize: 19, lineHeight: 1 }}
+                        aria-label={`Avatar ${emoji}`}
+                        aria-pressed={newAvatarEmoji === emoji}
+                        onClick={() => {
+                          setNewAvatarEmoji(emoji);
+                          setHasCustomAvatarStyle(true);
+                        }}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className="icon-picker-grid"
+                    role="group"
+                    aria-label="Výběr ikonky avatara"
+                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))', gap: 5 }}
+                  >
+                    {ALL_ICON_KEYS.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={`icon-pick-btn ${newAvatarIcon === k ? 'active' : ''}`}
+                        style={{ height: 36 }}
+                        title={ICON_LABELS[k]}
+                        aria-label={`Ikonka ${ICON_LABELS[k]}`}
+                        aria-pressed={newAvatarIcon === k}
+                        onClick={() => {
+                          setNewAvatarIcon(k);
+                          setHasCustomAvatarStyle(true);
+                        }}
+                      >
+                        <IconGraphic icon={k} size={20} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <button type="submit" className="btn btn-primary">
                 <Plus size={15} /> Vytvořit profil
               </button>
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ==================== 3. STATISTIKY & MOTIVACE ==================== */}
       {subTab === 'stats' && (
@@ -1002,6 +1264,106 @@ export function SettingsAndFamilyView({
               2. V aplikaci tvých hodinek povol zrcadlení oznámení pro <em>Chrome / Živý Rozvrh</em>.
               <br />
               3. Do bloků v rozvrhu piš doporučený čas (např. <code>cca 19:30</code>) — notifikace se ti ozve na zápěstí a po kliknutí na mobilu rovnou otevře Duolingo / Databricks.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingDeleteProfile && pendingDeleteSummary && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-profile-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setProfileIdToDelete(null);
+            }
+          }}
+        >
+          <div className="modal-panel" style={{ maxWidth: 460 }}>
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Trash2 size={18} style={{ color: 'var(--accent-coral)' }} />
+                <h2 id="delete-profile-title" className="modal-title">
+                  Odebrat profil „{pendingDeleteProfile.name}“?
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setProfileIdToDelete(null)}
+                aria-label="Zavřít"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="form-grid" style={{ gap: 12 }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+                Spolu s profilem se trvale smažou i všechna jeho navázaná data:
+              </p>
+
+              <div
+                style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '10px 14px',
+                  display: 'grid',
+                  gap: 6,
+                  fontSize: 13.5,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Položky v rozvrhu</span>
+                  <strong>{pendingDeleteSummary.scheduleItems}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Položky v týdenní šabloně</span>
+                  <strong>{pendingDeleteSummary.weeklyTemplates}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Položky v šuplíku</span>
+                  <strong>{pendingDeleteSummary.inboxItems}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Projekty</span>
+                  <strong>{pendingDeleteSummary.projects}</strong>
+                </div>
+              </div>
+
+              {pendingDeleteProfile.id === activeProfile.id && (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)' }}>
+                  Protože jde o právě aktivní profil, aplikace se automaticky přepne na jiný dospělý profil.
+                </p>
+              )}
+
+              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--accent-coral)', fontWeight: 600 }}>
+                Tato akce je nevratná.
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setProfileIdToDelete(null)}
+                >
+                  Zrušit
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-solid"
+                  onClick={() => {
+                    const name = pendingDeleteProfile.name;
+                    onDeleteProfile(pendingDeleteProfile.id);
+                    setProfileIdToDelete(null);
+                    showToast(`Profil „${name}“ byl odebrán.`);
+                  }}
+                >
+                  <Trash2 size={15} /> Odebrat profil
+                </button>
+              </div>
             </div>
           </div>
         </div>

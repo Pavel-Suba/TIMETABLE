@@ -455,3 +455,84 @@ export function upsertTemplateItem(
     updatedAt: new Date().toISOString(),
   };
 }
+
+export interface ProfileDeletionSummary {
+  scheduleItems: number;
+  weeklyTemplates: number;
+  inboxItems: number;
+  projects: number;
+}
+
+export function canDeleteProfile(
+  state: FamilyWorkspaceState,
+  profileId: string
+): { allowed: boolean; reason?: string } {
+  const target = state.profiles.find((p) => p.id === profileId);
+  if (!target) {
+    return { allowed: false, reason: 'Profil nebyl nalezen.' };
+  }
+  if (state.profiles.length <= 1) {
+    return { allowed: false, reason: 'Musí zůstat alespoň jeden profil.' };
+  }
+  if (target.mode === 'adult') {
+    const adultCount = state.profiles.filter((p) => p.mode === 'adult').length;
+    if (adultCount <= 1) {
+      return {
+        allowed: false,
+        reason: 'Musí zůstat alespoň 1 dospělý profil.',
+      };
+    }
+  }
+  return { allowed: true };
+}
+
+export function getProfileDeletionSummary(
+  state: FamilyWorkspaceState,
+  profileId: string
+): ProfileDeletionSummary {
+  return {
+    scheduleItems: state.scheduleItems.filter((i) => i.profileId === profileId).length,
+    weeklyTemplates: state.weeklyTemplates.filter((t) => t.profileId === profileId).length,
+    inboxItems: state.inboxItems.filter((i) => i.profileId === profileId).length,
+    projects: state.projects.filter((p) => p.profileId === profileId).length,
+  };
+}
+
+export function deleteProfile(
+  state: FamilyWorkspaceState,
+  profileId: string
+): FamilyWorkspaceState {
+  if (!canDeleteProfile(state, profileId).allowed) {
+    return state;
+  }
+
+  const remaining = state.profiles.filter((p) => p.id !== profileId);
+  const nextActiveProfileId =
+    state.activeProfileId === profileId
+      ? (remaining.find((p) => p.mode === 'adult') ?? remaining[0]).id
+      : state.activeProfileId;
+
+  const weekKeyPrefix = `${profileId}_`;
+  const materializedWeeks = Object.fromEntries(
+    Object.entries(state.materializedWeeks).filter(
+      ([key]) =>
+        !(
+          key.startsWith(weekKeyPrefix) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(key.slice(weekKeyPrefix.length))
+        )
+    )
+  );
+
+  return {
+    ...state,
+    profiles: remaining,
+    activeProfileId: nextActiveProfileId,
+    projects: state.projects.filter((p) => p.profileId !== profileId),
+    weeklyTemplates: state.weeklyTemplates.filter((t) => t.profileId !== profileId),
+    scheduleItems: state.scheduleItems.filter((i) => i.profileId !== profileId),
+    inboxItems: state.inboxItems.filter((i) => i.profileId !== profileId),
+    materializedWeeks,
+    updatedAt: new Date().toISOString(),
+  };
+}
+

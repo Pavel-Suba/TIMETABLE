@@ -20,6 +20,7 @@ import {
   parseDateISO,
 } from '../utils/dates';
 import { IconGraphic } from './IconGraphic';
+import { ProfileAvatar } from './ProfileAvatar';
 
 export interface PrintPdfConfig {
   period: 'week' | 'month';
@@ -101,7 +102,11 @@ export function PrintSheetContent({
     <div className={`print-sheet-preview ${isKidsStyle ? 'kids-print' : ''}`}>
       <div className="print-sheet-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <IconGraphic icon={profile.avatarIcon} size={isKidsStyle ? 38 : 28} />
+          <ProfileAvatar
+            icon={profile.avatarIcon}
+            emoji={profile.avatarEmoji}
+            size={isKidsStyle ? 38 : 28}
+          />
           <div>
             <h2 style={{ margin: 0, fontSize: isKidsStyle ? 22 : 18 }}>
               {isKidsStyle ? `Rozvrh na ledničku — ${profile.name}` : `Živý rozvrh — ${profile.name}`}

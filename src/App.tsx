@@ -22,6 +22,7 @@ import type {
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import {
   completeLearningSession,
+  deleteProfile,
   ensureWeekMaterialized,
   generateId,
   rolloverUnfinishedItems,
@@ -40,7 +41,7 @@ import {
   parseSuggestedTime,
 } from './utils/dates';
 import { sendScheduleNotification } from './utils/notifications';
-import { IconGraphic } from './components/IconGraphic';
+import { ProfileAvatar } from './components/ProfileAvatar';
 import { ScheduleView } from './components/ScheduleView';
 import { ScheduleItemModal } from './components/ScheduleItemModal';
 import { LearningCheckInModal } from './components/LearningCheckInModal';
@@ -419,7 +420,7 @@ export default function App() {
                     className={`profile-avatar accent-${prof.avatarColor}`}
                     style={{ background: 'var(--item-accent-bg)' }}
                   >
-                    <IconGraphic icon={prof.avatarIcon} size={19} />
+                    <ProfileAvatar icon={prof.avatarIcon} emoji={prof.avatarEmoji} size={19} />
                   </span>
                   <span className="profile-meta">
                     <span className="profile-name">{prof.name}</span>
@@ -610,7 +611,7 @@ export default function App() {
                     className={`mobile-profile-chip ${isActive ? 'active' : ''}`}
                     onClick={() => handleRequestProfileSwitch(prof.id)}
                   >
-                    <IconGraphic icon={prof.avatarIcon} size={18} />
+                    <ProfileAvatar icon={prof.avatarIcon} emoji={prof.avatarEmoji} size={18} />
                     <span>{prof.name}</span>
                   </button>
                 );
@@ -817,19 +818,7 @@ export default function App() {
                   updateState((prev) => upsertProfile(prev, profile))
                 }
                 onDeleteProfile={(profileId) =>
-                  updateState((prev) => {
-                    const remaining = prev.profiles.filter((p) => p.id !== profileId);
-                    if (remaining.length === 0) return prev;
-                    return {
-                      ...prev,
-                      profiles: remaining,
-                      activeProfileId:
-                        prev.activeProfileId === profileId
-                          ? remaining[0].id
-                          : prev.activeProfileId,
-                      updatedAt: new Date().toISOString(),
-                    };
-                  })
+                  updateState((prev) => deleteProfile(prev, profileId))
                 }
                 onUpdateParentPin={(newPin) =>
                   updateState((prev) => ({

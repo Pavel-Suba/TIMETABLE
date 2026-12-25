@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialWorkspaceState } from '../data/seedData';
 import {
+  canDeleteProfile,
   completeLearningSession,
+  deleteProfile,
   ensureWeekMaterialized,
+  getProfileDeletionSummary,
   rolloverUnfinishedItems,
   scheduleInboxItem,
   syncTemplateToWeek,
@@ -190,3 +193,82 @@ describe('ICS calendar & suggested time parsing', () => {
     expect(ics).toContain('END:VCALENDAR');
   });
 });
+
+describe('Profile deletion & data cleanup', () => {
+  it('blocks deleting the last remaining adult profile', () => {
+    const state = createInitialWorkspaceState('2026-12-24');
+    const adultProfiles = state.profiles.filter((p) => p.mode === 'adult');
+    expect(adultProfiles).toHaveLength(1);
+
+    const check = canDeleteProfile(state, adultProfiles[0].id);
+    expect(check.allowed).toBe(false);
+    expect(check.reason).toBeTruthy();
+
+    const unchanged = deleteProfile(state, adultProfiles[0].id);
+    expect(unchanged).toBe(state);
+  });
+
+  it('deletes an adult profile when another adult exists, switches active to adult, and cleans up linked data', () => {
+    const base = createInitialWorkspaceState('2026-12-24');
+    const childFirst = base.profiles.find((p) => p.mode === 'child')!;
+    const pavel = base.profiles.find((p) => p.id === 'adult-pavel')!;
+    const secondAdult = {
+      ...pavel,
+      id: 'adult-ruth',
+      name: 'Ruth',
+    };
+
+    const withTwoAdults = {
+      ...base,
+      profiles: [childFirst, pavel, secondAdult],
+      activeProfileId: 'adult-pavel',
+      materializedWeeks: {
+        ...base.materializedWeeks,
+        'adult-pavel_2026-12-21': true,
+        'adult-pavel_2026-12-28': true,
+        'adult-ruth_2026-12-21': true,
+        'child-3_2026-12-21': true,
+        'adult-pavel_extra_2026-12-21': true,
+      },
+    };
+
+    expect(canDeleteProfile(withTwoAdults, 'adult-pavel').allowed).toBe(true);
+
+    const summary = getProfileDeletionSummary(withTwoAdults, 'adult-pavel');
+    expect(summary.scheduleItems).toBeGreaterThan(0);
+    expect(summary.weeklyTemplates).toBeGreaterThan(0);
+    expect(summary.projects).toBeGreaterThan(0);
+    expect(summary.inboxItems).toBe(
+      withTwoAdults.inboxItems.filter((i) => i.profileId === 'adult-pavel').length
+    );
+
+    const next = deleteProfile(withTwoAdults, 'adult-pavel');
+    expect(next.profiles.some((p) => p.id === 'adult-pavel')).toBe(false);
+    // Přepne na druhého dospělého, ne na první dítě v poli
+    expect(next.activeProfileId).toBe('adult-ruth');
+
+    expect(next.scheduleItems.some((i) => i.profileId === 'adult-pavel')).toBe(false);
+    expect(next.weeklyTemplates.some((t) => t.profileId === 'adult-pavel')).toBe(false);
+    expect(next.inboxItems.some((i) => i.profileId === 'adult-pavel')).toBe(false);
+    expect(next.projects.some((p) => p.profileId === 'adult-pavel')).toBe(false);
+
+    expect(next.materializedWeeks['adult-pavel_2026-12-21']).toBeUndefined();
+    expect(next.materializedWeeks['adult-pavel_2026-12-28']).toBeUndefined();
+    expect(next.materializedWeeks['adult-ruth_2026-12-21']).toBe(true);
+    expect(next.materializedWeeks['child-3_2026-12-21']).toBe(true);
+    expect(next.materializedWeeks['adult-pavel_extra_2026-12-21']).toBe(true);
+  });
+
+  it('allows deleting a child profile and cleans up its data', () => {
+    const state = createInitialWorkspaceState('2026-12-24');
+    const childId = 'child-3';
+    expect(canDeleteProfile(state, childId).allowed).toBe(true);
+
+    const next = deleteProfile(state, childId);
+    expect(next.profiles.some((p) => p.id === childId)).toBe(false);
+    expect(next.scheduleItems.some((i) => i.profileId === childId)).toBe(false);
+    expect(next.weeklyTemplates.some((t) => t.profileId === childId)).toBe(false);
+    expect(next.activeProfileId).toBe(state.activeProfileId);
+  });
+});
+
