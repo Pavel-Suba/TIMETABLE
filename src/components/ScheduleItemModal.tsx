@@ -143,6 +143,7 @@ export function ScheduleItemModal({
             </label>
             <input
               id="sched-title"
+              name="scheduleTitle"
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -163,6 +164,7 @@ export function ScheduleItemModal({
               </label>
               <input
                 id="sched-date"
+                name="scheduleDate"
                 type="date"
                 className="input"
                 value={date}
@@ -177,6 +179,7 @@ export function ScheduleItemModal({
               </label>
               <select
                 id="sched-band"
+                name="scheduleBandId"
                 className="select"
                 value={bandId}
                 onChange={(e) => setBandId(e.target.value)}
@@ -191,13 +194,16 @@ export function ScheduleItemModal({
           </div>
 
           <div className="field">
-            <label className="field-label">Doporučená délka (minuty)</label>
-            <div className="quick-chips">
+            <span className="field-label" id="sched-mins-label">
+              Doporučená délka (minuty)
+            </span>
+            <div className="quick-chips" role="group" aria-labelledby="sched-mins-label">
               {DURATION_PRESETS.map((mins) => (
                 <button
                   key={mins}
                   type="button"
                   className={`chip-btn ${recommendedMinutes === mins ? 'active' : ''}`}
+                  aria-pressed={recommendedMinutes === mins}
                   onClick={() => setRecommendedMinutes(mins)}
                 >
                   {mins} min
@@ -213,6 +219,7 @@ export function ScheduleItemModal({
               </label>
               <input
                 id="sched-mins-custom"
+                name="recommendedMinutes"
                 type="number"
                 min={5}
                 max={360}
@@ -228,6 +235,7 @@ export function ScheduleItemModal({
               </label>
               <input
                 id="sched-time-hint"
+                name="suggestedTimeLabel"
                 className="input"
                 value={suggestedTimeLabel}
                 onChange={(e) => setSuggestedTimeLabel(e.target.value)}
@@ -243,6 +251,7 @@ export function ScheduleItemModal({
               </label>
               <select
                 id="sched-project"
+                name="projectId"
                 className="select"
                 value={projectId}
                 onChange={(e) => handleProjectChange(e.target.value)}
@@ -264,6 +273,7 @@ export function ScheduleItemModal({
               </label>
               <input
                 id="sched-url"
+                name="launchUrl"
                 type="url"
                 className="input"
                 value={launchUrl}
@@ -277,6 +287,7 @@ export function ScheduleItemModal({
               </label>
               <input
                 id="sched-url-label"
+                name="launchLabel"
                 className="input"
                 value={launchLabel}
                 onChange={(e) => setLaunchLabel(e.target.value)}
@@ -286,8 +297,10 @@ export function ScheduleItemModal({
           </div>
 
           <div className="field">
-            <label className="field-label">Barva bloku</label>
-            <div className="color-swatch-row">
+            <span className="field-label" id="sched-color-label">
+              Barva bloku
+            </span>
+            <div className="color-swatch-row" role="group" aria-labelledby="sched-color-label">
               {ACCENT_COLORS.map((c) => (
                 <button
                   key={c}
@@ -295,14 +308,17 @@ export function ScheduleItemModal({
                   className={`color-swatch accent-${c} ${color === c ? 'active' : ''}`}
                   onClick={() => setColor(c)}
                   aria-label={`Barva ${c}`}
+                  aria-pressed={color === c}
                 />
               ))}
             </div>
           </div>
 
           <div className="field">
-            <label className="field-label">Obrázek / ikonka (pro mobil i tisk na ledničku)</label>
-            <div className="icon-picker-grid">
+            <span className="field-label" id="sched-icon-label">
+              Obrázek / ikonka (pro mobil i tisk na ledničku)
+            </span>
+            <div className="icon-picker-grid" role="group" aria-labelledby="sched-icon-label">
               {ALL_ICON_KEYS.map((key) => (
                 <button
                   key={key}
@@ -310,6 +326,8 @@ export function ScheduleItemModal({
                   className={`icon-pick-btn ${iconKey === key ? 'active' : ''}`}
                   onClick={() => setIconKey(key)}
                   title={key}
+                  aria-label={`Ikonka ${key}`}
+                  aria-pressed={iconKey === key}
                 >
                   <IconGraphic icon={key} size={26} />
                 </button>
@@ -323,6 +341,7 @@ export function ScheduleItemModal({
             </label>
             <textarea
               id="sched-note"
+              name="note"
               rows={2}
               className="textarea"
               value={note}
@@ -334,6 +353,8 @@ export function ScheduleItemModal({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
               <input
+                id="sched-is-routine"
+                name="isRoutine"
                 type="checkbox"
                 checked={isRoutine}
                 onChange={(e) => setIsRoutine(e.target.checked)}
@@ -344,6 +365,8 @@ export function ScheduleItemModal({
             {profile.mode === 'adult' && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
                 <input
+                  id="sched-is-review"
+                  name="isReview"
                   type="checkbox"
                   checked={isReview}
                   onChange={(e) => setIsReview(e.target.checked)}
@@ -355,6 +378,8 @@ export function ScheduleItemModal({
             {!existingItem && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
                 <input
+                  id="sched-add-template"
+                  name="alsoAddToTemplate"
                   type="checkbox"
                   checked={alsoAddToTemplate}
                   onChange={(e) => setAlsoAddToTemplate(e.target.checked)}

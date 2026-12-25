@@ -439,6 +439,8 @@ export function PrintPdfModal({
             {config.period === 'month' && (
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
                 <input
+                  id="print-include-routines"
+                  name="includeRoutinesInMonth"
                   type="checkbox"
                   checked={config.includeRoutinesInMonth}
                   onChange={(e) =>

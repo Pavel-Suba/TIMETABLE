@@ -79,6 +79,7 @@ export function InboxView({
             </label>
             <input
               id="inbox-title"
+              name="inboxTitle"
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -93,6 +94,7 @@ export function InboxView({
             </label>
             <select
               id="inbox-project"
+              name="inboxProjectId"
               className="select"
               value={projectId}
               onChange={(e) => {
@@ -116,13 +118,16 @@ export function InboxView({
 
         <div className="form-row-2">
           <div className="field">
-            <label className="field-label">Doporučená délka</label>
-            <div className="quick-chips">
+            <span className="field-label" id="inbox-mins-label">
+              Doporučená délka
+            </span>
+            <div className="quick-chips" role="group" aria-labelledby="inbox-mins-label">
               {[10, 15, 30, 45, 60].map((m) => (
                 <button
                   key={m}
                   type="button"
                   className={`chip-btn ${recommendedMinutes === m ? 'active' : ''}`}
+                  aria-pressed={recommendedMinutes === m}
                   onClick={() => setRecommendedMinutes(m)}
                 >
                   {m} min
@@ -137,6 +142,7 @@ export function InboxView({
             </label>
             <input
               id="inbox-url"
+              name="inboxUrl"
               type="url"
               className="input"
               value={launchUrl}
@@ -148,11 +154,14 @@ export function InboxView({
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <input
+            id="inbox-note"
+            name="inboxNote"
             className="input"
             style={{ flex: '1 1 240px' }}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Krátká poznámka (nepovinné)…"
+            aria-label="Krátká poznámka (nepovinné)"
           />
           <button type="submit" className="btn btn-primary" id="btn-add-inbox">
             <Plus size={16} /> Uložit do šuplíku
@@ -221,6 +230,8 @@ export function InboxView({
                     </button>
 
                     <input
+                      id={`inbox-date-${item.id}`}
+                      name={`inboxDate-${item.id}`}
                       type="date"
                       className="input"
                       style={{ width: 'auto', padding: '5px 8px', fontSize: 12.5 }}
@@ -232,6 +243,8 @@ export function InboxView({
                     />
 
                     <select
+                      id={`inbox-band-${item.id}`}
+                      name={`inboxBand-${item.id}`}
                       className="select"
                       style={{ width: 'auto', padding: '5px 8px', fontSize: 12.5 }}
                       value={chosenBand}

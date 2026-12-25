@@ -148,6 +148,7 @@ export function ProjectsView({
               checked={profile.deadlinesEnabled}
               onChange={(e) => onToggleProfileDeadlines(e.target.checked)}
               id="toggle-global-deadlines"
+              name="deadlinesEnabled"
             />
             <Flag size={14} />
             <span>Termíny (deadliny)</span>
@@ -281,6 +282,8 @@ export function ProjectsView({
                   >
                     <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, cursor: 'pointer' }}>
                       <input
+                        id={`proj-deadline-enabled-${project.id}`}
+                        name={`deadlineEnabled-${project.id}`}
                         type="checkbox"
                         checked={project.deadlineEnabled}
                         onChange={() => handleToggleProjectDeadline(project)}
@@ -348,6 +351,8 @@ export function ProjectsView({
                     {project.milestones.map((ms) => (
                       <label key={ms.id} className={`milestone-row ${ms.done ? 'done' : ''}`}>
                         <input
+                          id={`proj-ms-${ms.id}`}
+                          name={`milestone-${ms.id}`}
                           type="checkbox"
                           checked={ms.done}
                           onChange={() => handleToggleMilestone(project, ms.id)}
@@ -359,6 +364,8 @@ export function ProjectsView({
 
                   <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                     <input
+                      id={`proj-new-ms-${project.id}`}
+                      name={`newMilestone-${project.id}`}
                       className="input"
                       style={{ padding: '6px 9px', fontSize: 13 }}
                       value={newMilestoneDraft[project.id] ?? ''}
@@ -372,6 +379,7 @@ export function ProjectsView({
                         }
                       }}
                       placeholder="+ Přidat další krok…"
+                      aria-label={`Přidat další krok do projektu ${project.title}`}
                     />
                     <button
                       type="button"
@@ -531,13 +539,16 @@ function ProjectEditorModal({
         <form className="form-grid" onSubmit={handleSubmit}>
           {!existing && (
             <div className="field">
-              <label className="field-label">Rychlá šablona zdroje</label>
-              <div className="quick-chips">
+              <span className="field-label" id="proj-preset-label">
+                Rychlá šablona zdroje
+              </span>
+              <div className="quick-chips" role="group" aria-labelledby="proj-preset-label">
                 {LEARNING_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
                     className={`chip-btn ${platformPreset === preset.id ? 'active' : ''}`}
+                    aria-pressed={platformPreset === preset.id}
                     onClick={() => applyPreset(preset)}
                   >
                     {preset.label}
@@ -553,6 +564,7 @@ function ProjectEditorModal({
             </label>
             <input
               id="proj-title"
+              name="projectTitle"
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -568,6 +580,7 @@ function ProjectEditorModal({
             </label>
             <input
               id="proj-desc"
+              name="projectDescription"
               className="input"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -582,6 +595,7 @@ function ProjectEditorModal({
               </label>
               <input
                 id="proj-mins"
+                name="projectDefaultMinutes"
                 type="number"
                 min={5}
                 max={240}
@@ -593,13 +607,22 @@ function ProjectEditorModal({
             </div>
 
             <div className="field">
-              <label className="field-label">Barva</label>
-              <div className="color-swatch-row" style={{ marginTop: 4 }}>
+              <span className="field-label" id="proj-color-label">
+                Barva
+              </span>
+              <div
+                className="color-swatch-row"
+                style={{ marginTop: 4 }}
+                role="group"
+                aria-labelledby="proj-color-label"
+              >
                 {ACCENTS.map((c) => (
                   <button
                     key={c}
                     type="button"
                     className={`color-swatch accent-${c} ${color === c ? 'active' : ''}`}
+                    aria-label={`Barva ${c}`}
+                    aria-pressed={color === c}
                     onClick={() => setColor(c)}
                   />
                 ))}
@@ -609,6 +632,8 @@ function ProjectEditorModal({
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600 }}>
             <input
+              id="proj-is-learning"
+              name="isLearning"
               type="checkbox"
               checked={isLearning}
               onChange={(e) => setIsLearning(e.target.checked)}
@@ -623,6 +648,7 @@ function ProjectEditorModal({
               </label>
               <input
                 id="proj-url"
+                name="launchUrl"
                 type="url"
                 className="input"
                 value={launchUrl}
@@ -636,6 +662,7 @@ function ProjectEditorModal({
               </label>
               <input
                 id="proj-url-label"
+                name="launchLabel"
                 className="input"
                 value={launchLabel}
                 onChange={(e) => setLaunchLabel(e.target.value)}
@@ -651,6 +678,7 @@ function ProjectEditorModal({
               </label>
               <textarea
                 id="proj-bookmark"
+                name="lastBookmarkNote"
                 rows={2}
                 className="textarea"
                 value={lastBookmarkNote}
@@ -662,6 +690,8 @@ function ProjectEditorModal({
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600 }}>
             <input
+              id="proj-deadline-enabled"
+              name="deadlineEnabled"
               type="checkbox"
               checked={deadlineEnabled}
               onChange={(e) => setDeadlineEnabled(e.target.checked)}
@@ -677,6 +707,7 @@ function ProjectEditorModal({
                 </label>
                 <input
                   id="proj-deadline"
+                  name="deadlineDate"
                   type="date"
                   className="input"
                   value={deadlineDate}
@@ -689,6 +720,7 @@ function ProjectEditorModal({
                 </label>
                 <input
                   id="proj-hours"
+                  name="targetHours"
                   type="number"
                   min={1}
                   max={500}

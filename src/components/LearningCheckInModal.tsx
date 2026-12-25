@@ -79,8 +79,10 @@ export function LearningCheckInModal({
           }}
         >
           <div className="field">
-            <label className="field-label">Jak ti dnešní látka šla?</label>
-            <div className="quick-chips">
+            <span className="field-label" id="learning-rating-label">
+              Jak ti dnešní látka šla?
+            </span>
+            <div className="quick-chips" role="group" aria-labelledby="learning-rating-label">
               {(
                 [
                   { id: 'hard', label: 'Těžké — zopakovat zítra' },
@@ -92,6 +94,7 @@ export function LearningCheckInModal({
                   key={opt.id}
                   type="button"
                   className={`chip-btn ${rating === opt.id ? 'active' : ''}`}
+                  aria-pressed={rating === opt.id}
                   onClick={() => setRating(opt.id)}
                 >
                   {opt.label}
@@ -102,6 +105,8 @@ export function LearningCheckInModal({
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600 }}>
             <input
+              id="learning-schedule-review"
+              name="scheduleReview"
               type="checkbox"
               checked={scheduleReview}
               onChange={(e) => setScheduleReview(e.target.checked)}
@@ -125,6 +130,7 @@ export function LearningCheckInModal({
                 </label>
                 <select
                   id="review-band"
+                  name="reviewBandId"
                   className="select"
                   value={reviewBandId}
                   onChange={(e) => setReviewBandId(e.target.value)}
@@ -145,6 +151,7 @@ export function LearningCheckInModal({
             </label>
             <textarea
               id="bookmark-note"
+              name="bookmarkNote"
               rows={2}
               className="textarea"
               value={bookmarkNote}
@@ -160,6 +167,7 @@ export function LearningCheckInModal({
               </label>
               <input
                 id="actual-mins"
+                name="actualMinutes"
                 type="number"
                 min={1}
                 max={360}
@@ -175,6 +183,7 @@ export function LearningCheckInModal({
               </label>
               <input
                 id="bookmark-url"
+                name="updatedLaunchUrl"
                 type="url"
                 className="input"
                 value={updatedLaunchUrl}

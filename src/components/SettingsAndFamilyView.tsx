@@ -428,6 +428,7 @@ export function SettingsAndFamilyView({
                   </label>
                   <input
                     id="tpl-title"
+                    name="templateTitle"
                     className="input"
                     value={tplTitle}
                     onChange={(e) => setTplTitle(e.target.value)}
@@ -445,6 +446,7 @@ export function SettingsAndFamilyView({
                   </label>
                   <select
                     id="tpl-band"
+                    name="templateBandId"
                     className="select"
                     value={tplBandId}
                     onChange={(e) => setTplBandId(e.target.value)}
@@ -459,13 +461,16 @@ export function SettingsAndFamilyView({
               </div>
 
               <div className="field">
-                <label className="field-label">Dny v týdnu</label>
-                <div className="quick-chips">
+                <span className="field-label" id="tpl-days-label">
+                  Dny v týdnu
+                </span>
+                <div className="quick-chips" role="group" aria-labelledby="tpl-days-label">
                   {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).map((day) => (
                     <button
                       key={day}
                       type="button"
                       className={`chip-btn ${tplDays.includes(day) ? 'active' : ''}`}
+                      aria-pressed={tplDays.includes(day)}
                       onClick={() => toggleDaySelection(day)}
                     >
                       {DAY_NAMES_SHORT[day]}
@@ -495,6 +500,7 @@ export function SettingsAndFamilyView({
                   </label>
                   <input
                     id="tpl-mins"
+                    name="templateMinutes"
                     type="number"
                     min={5}
                     max={240}
@@ -510,6 +516,7 @@ export function SettingsAndFamilyView({
                   </label>
                   <input
                     id="tpl-hint"
+                    name="templateHint"
                     className="input"
                     value={tplHint}
                     onChange={(e) => setTplHint(e.target.value)}
@@ -525,6 +532,7 @@ export function SettingsAndFamilyView({
                   </label>
                   <input
                     id="tpl-url"
+                    name="templateUrl"
                     type="url"
                     className="input"
                     value={tplUrl}
@@ -533,13 +541,23 @@ export function SettingsAndFamilyView({
                   />
                 </div>
                 <div className="field">
-                  <label className="field-label">Barva</label>
-                  <div className="color-swatch-row" style={{ marginTop: 4 }}>
+                  <span className="field-label" id="tpl-color-label">
+                    Barva
+                  </span>
+                  <div
+                    className="color-swatch-row"
+                    style={{ marginTop: 4 }}
+                    role="group"
+                    aria-labelledby="tpl-color-label"
+                  >
                     {ACCENTS.map((c) => (
                       <button
                         key={c}
                         type="button"
                         className={`color-swatch accent-${c} ${tplColor === c ? 'active' : ''}`}
+                        title={ACCENT_LABELS[c]}
+                        aria-label={`Barva ${ACCENT_LABELS[c]}`}
+                        aria-pressed={tplColor === c}
                         onClick={() => setTplColor(c)}
                       />
                     ))}
@@ -548,13 +566,18 @@ export function SettingsAndFamilyView({
               </div>
 
               <div className="field">
-                <label className="field-label">Ikonka</label>
-                <div className="icon-picker-grid">
+                <span className="field-label" id="tpl-icon-label">
+                  Ikonka
+                </span>
+                <div className="icon-picker-grid" role="group" aria-labelledby="tpl-icon-label">
                   {ALL_ICON_KEYS.slice(0, 18).map((k) => (
                     <button
                       key={k}
                       type="button"
                       className={`icon-pick-btn ${tplIcon === k ? 'active' : ''}`}
+                      title={ICON_LABELS[k]}
+                      aria-label={`Ikonka ${ICON_LABELS[k]}`}
+                      aria-pressed={tplIcon === k}
                       onClick={() => setTplIcon(k)}
                     >
                       <IconGraphic icon={k} size={22} />
@@ -566,6 +589,8 @@ export function SettingsAndFamilyView({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
                   <input
+                    id="tpl-routine"
+                    name="templateRoutine"
                     type="checkbox"
                     checked={tplRoutine}
                     onChange={(e) => setTplRoutine(e.target.checked)}
@@ -690,16 +715,24 @@ export function SettingsAndFamilyView({
               {/* ÚPRAVA JMÉNA A VĚKU */}
               <div className="form-row-2">
                 <div className="field">
-                  <label className="field-label">Jméno</label>
+                  <label className="field-label" htmlFor={`profile-name-${prof.id}`}>
+                    Jméno
+                  </label>
                   <input
+                    id={`profile-name-${prof.id}`}
+                    name={`profileName-${prof.id}`}
                     className="input"
                     value={prof.name}
                     onChange={(e) => onSaveProfile({ ...prof, name: e.target.value })}
                   />
                 </div>
                 <div className="field">
-                  <label className="field-label">Popisek / věk</label>
+                  <label className="field-label" htmlFor={`profile-age-${prof.id}`}>
+                    Popisek / věk
+                  </label>
                   <input
+                    id={`profile-age-${prof.id}`}
+                    name={`profileAge-${prof.id}`}
                     className="input"
                     value={prof.ageLabel ?? ''}
                     onChange={(e) => onSaveProfile({ ...prof, ageLabel: e.target.value })}
@@ -747,8 +780,12 @@ export function SettingsAndFamilyView({
                 <>
                   <div className="form-row-2">
                     <div className="field">
-                      <label className="field-label">Úroveň dětského módu</label>
+                      <label className="field-label" htmlFor={`profile-age-group-${prof.id}`}>
+                        Úroveň dětského módu
+                      </label>
                       <select
+                        id={`profile-age-group-${prof.id}`}
+                        name={`profileAgeGroup-${prof.id}`}
                         className="select"
                         value={prof.childAgeGroup ?? 'preschool'}
                         onChange={(e) =>
@@ -763,8 +800,12 @@ export function SettingsAndFamilyView({
                       </select>
                     </div>
                     <div className="field">
-                      <label className="field-label">Cíl hvězdiček za týden</label>
+                      <label className="field-label" htmlFor={`profile-target-stars-${prof.id}`}>
+                        Cíl hvězdiček za týden
+                      </label>
                       <input
+                        id={`profile-target-stars-${prof.id}`}
+                        name={`profileTargetStars-${prof.id}`}
                         type="number"
                         min={5}
                         max={100}
@@ -785,8 +826,12 @@ export function SettingsAndFamilyView({
                   </div>
 
                   <div className="field">
-                    <label className="field-label">Týdenní odměna (zobrazí se v appce i v PDF na ledničku)</label>
+                    <label className="field-label" htmlFor={`profile-reward-title-${prof.id}`}>
+                      Týdenní odměna (zobrazí se v appce i v PDF na ledničku)
+                    </label>
                     <input
+                      id={`profile-reward-title-${prof.id}`}
+                      name={`profileRewardTitle-${prof.id}`}
                       className="input"
                       value={prof.rewardConfig?.title ?? ''}
                       onChange={(e) =>
@@ -866,29 +911,38 @@ export function SettingsAndFamilyView({
               <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
                 Když zamkneš aplikaci v dětském módu, dítě si může jen odškrtávat úkoly a sbírat hvězdičky. Pro návrat do profilu rodiče se zadá tento 4místný PIN.
               </p>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  className="input mono"
-                  maxLength={4}
-                  value={pinDraft}
-                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  placeholder="1234"
-                  style={{ maxWidth: 120 }}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    if (pinDraft.length === 4) {
-                      onUpdateParentPin(pinDraft);
-                      showToast('Rodičovský PIN byl aktualizován.');
-                    } else {
-                      showToast('PIN musí mít přesně 4 číslice.');
-                    }
-                  }}
-                >
-                  Uložit PIN
-                </button>
+              <div className="field">
+                <label className="field-label" htmlFor="parent-pin-input">
+                  4místný PIN
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    id="parent-pin-input"
+                    name="parentPin"
+                    className="input mono"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={4}
+                    value={pinDraft}
+                    onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="1234"
+                    style={{ maxWidth: 120 }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      if (pinDraft.length === 4) {
+                        onUpdateParentPin(pinDraft);
+                        showToast('Rodičovský PIN byl aktualizován.');
+                      } else {
+                        showToast('PIN musí mít přesně 4 číslice.');
+                      }
+                    }}
+                  >
+                    Uložit PIN
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -950,55 +1004,83 @@ export function SettingsAndFamilyView({
               </div>
 
               <div className="form-row-2">
-                <input
-                  className="input"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Jméno (např. Eliška)"
-                  required
-                />
-                <input
-                  className="input"
-                  value={newAge}
-                  onChange={(e) => setNewAge(e.target.value)}
-                  placeholder="Věk / role (např. 6 let)"
-                />
+                <div className="field">
+                  <label className="field-label" htmlFor="new-profile-name">
+                    Jméno
+                  </label>
+                  <input
+                    id="new-profile-name"
+                    name="newProfileName"
+                    className="input"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Jméno (např. Eliška)"
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="new-profile-age">
+                    Věk / role
+                  </label>
+                  <input
+                    id="new-profile-age"
+                    name="newProfileAge"
+                    className="input"
+                    value={newAge}
+                    onChange={(e) => setNewAge(e.target.value)}
+                    placeholder="Věk / role (např. 6 let)"
+                  />
+                </div>
               </div>
 
               <div className="form-row-2">
-                <select
-                  className="select"
-                  value={newMode}
-                  onChange={(e) => {
-                    const nextMode = e.target.value as ProfileMode;
-                    setNewMode(nextMode);
-                    if (!hasCustomAvatarStyle) {
-                      setNewAvatarColor(nextMode === 'child' ? 'coral' : 'teal');
-                      setNewAvatarEmoji(nextMode === 'child' ? '⭐' : '💼');
-                      setNewAvatarIcon(nextMode === 'child' ? 'star' : 'briefcase');
-                    }
-                  }}
-                >
-                  <option value="child">Dětský mód (⭐)</option>
-                  <option value="adult">Dospělý mód</option>
-                </select>
-                {newMode === 'child' && (
+                <div className="field">
+                  <label className="field-label" htmlFor="new-profile-mode">
+                    Typ profilu
+                  </label>
                   <select
+                    id="new-profile-mode"
+                    name="newProfileMode"
                     className="select"
-                    value={newAgeGroup}
-                    onChange={(e) => setNewAgeGroup(e.target.value as ChildAgeGroup)}
+                    value={newMode}
+                    onChange={(e) => {
+                      const nextMode = e.target.value as ProfileMode;
+                      setNewMode(nextMode);
+                      if (!hasCustomAvatarStyle) {
+                        setNewAvatarColor(nextMode === 'child' ? 'coral' : 'teal');
+                        setNewAvatarEmoji(nextMode === 'child' ? '⭐' : '💼');
+                        setNewAvatarIcon(nextMode === 'child' ? 'star' : 'briefcase');
+                      }
+                    }}
                   >
-                    <option value="preschool">Předškolák (3–5 let)</option>
-                    <option value="school">Školák (6–10 let)</option>
+                    <option value="child">Dětský mód (⭐)</option>
+                    <option value="adult">Dospělý mód</option>
                   </select>
+                </div>
+                {newMode === 'child' && (
+                  <div className="field">
+                    <label className="field-label" htmlFor="new-profile-age-group">
+                      Úroveň dětského módu
+                    </label>
+                    <select
+                      id="new-profile-age-group"
+                      name="newProfileAgeGroup"
+                      className="select"
+                      value={newAgeGroup}
+                      onChange={(e) => setNewAgeGroup(e.target.value as ChildAgeGroup)}
+                    >
+                      <option value="preschool">Předškolák (3–5 let)</option>
+                      <option value="school">Školák (6–10 let)</option>
+                    </select>
+                  </div>
                 )}
               </div>
 
               <div className="field">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <label className="field-label" style={{ margin: 0 }}>
+                  <span className="field-label" style={{ margin: 0 }}>
                     Avatar
-                  </label>
+                  </span>
                   <div className="pill-tabs" style={{ padding: 2 }}>
                     <button
                       type="button"
