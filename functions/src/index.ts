@@ -1,4 +1,5 @@
-import * as admin from 'firebase-admin';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { GoogleGenAI } from '@google/genai';
@@ -17,8 +18,8 @@ import {
   type ValidationContext,
 } from './safeguards.js';
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+if (getApps().length === 0) {
+  initializeApp();
 }
 
 const geminiApiKeySecret = defineSecret('GEMINI_API_KEY');
@@ -77,9 +78,9 @@ export const aiPlannerProxy = onRequest(
       return;
     }
 
-    let decoded: admin.auth.DecodedIdToken;
+    let decoded: DecodedIdToken;
     try {
-      decoded = await admin.auth().verifyIdToken(token);
+      decoded = await getAuth().verifyIdToken(token);
     } catch {
       res.status(401).json({ error: 'Invalid or expired Firebase Auth token.' });
       return;

@@ -1,4 +1,4 @@
-import * as admin from 'firebase-admin';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
 export interface SafeguardConfig {
   maxInputChars: number;
@@ -71,7 +71,7 @@ export async function consumeUserQuota(
   minuteBuckets.set(uid, recent);
 
   const todayKey = new Date().toISOString().slice(0, 10);
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection('_ai_quotas').doc(`${uid}_${todayKey}`);
 
   const result = await db.runTransaction(async (tx) => {
@@ -116,7 +116,7 @@ export async function consumeUserQuota(
         date: todayKey,
         requests: nextRequests,
         tokens,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
@@ -139,14 +139,14 @@ export async function consumeUserQuota(
 export async function recordTokenUsage(uid: string, tokensDelta: number): Promise<void> {
   if (!Number.isFinite(tokensDelta) || tokensDelta <= 0) return;
   const todayKey = new Date().toISOString().slice(0, 10);
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection('_ai_quotas').doc(`${uid}_${todayKey}`);
   await ref.set(
     {
       uid,
       date: todayKey,
-      tokens: admin.firestore.FieldValue.increment(Math.round(tokensDelta)),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      tokens: FieldValue.increment(Math.round(tokensDelta)),
+      updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true }
   );
