@@ -51,11 +51,15 @@ export interface MemoryHealth {
   daysUntilReview: number | null;
 }
 
-export function getMemoryHealth(sr: SpacedRepetitionState, todayISO: string): MemoryHealth {
+export function getMemoryHealth(
+  sr: SpacedRepetitionState,
+  todayISO: string,
+  lang: 'cs' | 'en' = 'cs'
+): MemoryHealth {
   if (!sr.enabled || !sr.nextReviewDate) {
     return {
       level: 'new',
-      label: 'Připraveno k učení',
+      label: lang === 'en' ? 'Ready to study' : 'Připraveno k učení',
       strengthPercent: 25,
       daysUntilReview: null,
     };
@@ -67,7 +71,10 @@ export function getMemoryHealth(sr: SpacedRepetitionState, todayISO: string): Me
   if (daysUntil < 0) {
     return {
       level: 'overdue',
-      label: `Zopakovat co nejdříve (${Math.abs(daysUntil)} d. po termínu)`,
+      label:
+        lang === 'en'
+          ? `Review ASAP (${Math.abs(daysUntil)}d overdue)`
+          : `Zopakovat co nejdříve (${Math.abs(daysUntil)} d. po termínu)`,
       strengthPercent: 18,
       daysUntilReview: daysUntil,
     };
@@ -76,7 +83,7 @@ export function getMemoryHealth(sr: SpacedRepetitionState, todayISO: string): Me
   if (daysUntil === 0) {
     return {
       level: 'due-soon',
-      label: 'Dnes na opakování',
+      label: lang === 'en' ? 'Due for review today' : 'Dnes na opakování',
       strengthPercent: 45,
       daysUntilReview: 0,
     };
@@ -85,7 +92,7 @@ export function getMemoryHealth(sr: SpacedRepetitionState, todayISO: string): Me
   if (daysUntil === 1) {
     return {
       level: 'due-soon',
-      label: 'Zítra na opakování',
+      label: lang === 'en' ? 'Review due tomorrow' : 'Zítra na opakování',
       strengthPercent: 65,
       daysUntilReview: 1,
     };
@@ -95,7 +102,10 @@ export function getMemoryHealth(sr: SpacedRepetitionState, todayISO: string): Me
   const stageBonus = sr.stage * 6;
   return {
     level: 'fresh',
-    label: `Upevněno · další za ${daysUntil} d.`,
+    label:
+      lang === 'en'
+        ? `Strong · next in ${daysUntil}d`
+        : `Upevněno · další za ${daysUntil} d.`,
     strengthPercent: Math.min(100, Math.round(55 + ratio * 25 + stageBonus)),
     daysUntilReview: daysUntil,
   };
@@ -109,14 +119,18 @@ export interface DeadlinePace {
   summary: string;
 }
 
-export function calculateDeadlinePace(project: Project, todayISO: string): DeadlinePace {
+export function calculateDeadlinePace(
+  project: Project,
+  todayISO: string,
+  lang: 'cs' | 'en' = 'cs'
+): DeadlinePace {
   if (!project.deadlineEnabled || !project.deadlineDate) {
     return {
       status: 'disabled',
       daysLeft: 0,
       remainingMinutes: 0,
       recommendedMinutesPerWeek: 0,
-      summary: 'Bez termínu',
+      summary: lang === 'en' ? 'No deadline' : 'Bez termínu',
     };
   }
 
@@ -131,7 +145,7 @@ export function calculateDeadlinePace(project: Project, todayISO: string): Deadl
       daysLeft: Math.max(0, diffDays(todayISO, project.deadlineDate)),
       remainingMinutes: 0,
       recommendedMinutesPerWeek: 0,
-      summary: 'Cíl splněn',
+      summary: lang === 'en' ? 'Goal reached' : 'Cíl splněn',
     };
   }
 
@@ -142,7 +156,10 @@ export function calculateDeadlinePace(project: Project, todayISO: string): Deadl
       daysLeft,
       remainingMinutes,
       recommendedMinutesPerWeek: remainingMinutes,
-      summary: `${Math.abs(daysLeft)} d. po termínu`,
+      summary:
+        lang === 'en'
+          ? `${Math.abs(daysLeft)}d overdue`
+          : `${Math.abs(daysLeft)} d. po termínu`,
     };
   }
 
@@ -152,7 +169,7 @@ export function calculateDeadlinePace(project: Project, todayISO: string): Deadl
       daysLeft: 0,
       remainingMinutes,
       recommendedMinutesPerWeek: remainingMinutes,
-      summary: 'Termín je dnes',
+      summary: lang === 'en' ? 'Due today' : 'Termín je dnes',
     };
   }
 
@@ -167,7 +184,11 @@ export function calculateDeadlinePace(project: Project, todayISO: string): Deadl
     recommendedMinutesPerWeek: perWeek,
     summary:
       perWeek > 0
-        ? `Zbývá ${daysLeft} d. · cca ${Math.round((perWeek / 60) * 10) / 10} h/týden`
-        : `Zbývá ${daysLeft} d.`,
+        ? lang === 'en'
+          ? `${daysLeft}d left · ~${Math.round((perWeek / 60) * 10) / 10} h/wk`
+          : `Zbývá ${daysLeft} d. · cca ${Math.round((perWeek / 60) * 10) / 10} h/týden`
+        : lang === 'en'
+          ? `${daysLeft}d left`
+          : `Zbývá ${daysLeft} d.`,
   };
 }

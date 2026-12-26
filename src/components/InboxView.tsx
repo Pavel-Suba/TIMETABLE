@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarPlus, Clock, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import type { AccentColor, FamilyProfile, IconKey, InboxItem, Project } from '../types/models';
 import { addDays, getTodayISO } from '../utils/dates';
+import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 
 interface InboxViewProps {
@@ -21,6 +22,7 @@ export function InboxView({
   onScheduleInboxItem,
   onDeleteInboxItem,
 }: InboxViewProps) {
+  const { t, bandLabel } = useI18n();
   const todayISO = getTodayISO();
   const tomorrowISO = addDays(todayISO, 1);
 
@@ -61,13 +63,11 @@ export function InboxView({
   };
 
   return (
-    <section aria-label="Šuplík úkolů">
+    <section aria-label={t('inboxTitle')}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Šuplík (Inbox)</h1>
-          <p className="page-subtitle">
-            Rychlé odkladiště úkolů bez data — až budeš plánovat den, jedním klikem je přesuneš do rozvrhu.
-          </p>
+          <h1 className="page-title">{t('inboxTitle')}</h1>
+          <p className="page-subtitle">{t('inboxSubtitle')}</p>
         </div>
       </div>
 
@@ -75,7 +75,7 @@ export function InboxView({
         <div className="form-row-2">
           <div className="field">
             <label className="field-label" htmlFor="inbox-title">
-              Nový nápad nebo úkol
+              {t('newIdeaOrTask')}
             </label>
             <input
               id="inbox-title"
@@ -83,14 +83,14 @@ export function InboxView({
               className="input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Co chceš udělat, až bude chvíle?"
+              placeholder={t('inboxPlaceholder')}
               required
             />
           </div>
 
           <div className="field">
             <label className="field-label" htmlFor="inbox-project">
-              Projekt / učení (nepovinné)
+              {t('projectOptional')}
             </label>
             <select
               id="inbox-project"
@@ -106,7 +106,7 @@ export function InboxView({
                 }
               }}
             >
-              <option value="">Bez projektu</option>
+              <option value="">{t('noProject')}</option>
               {profileProjects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
@@ -119,7 +119,7 @@ export function InboxView({
         <div className="form-row-2">
           <div className="field">
             <span className="field-label" id="inbox-mins-label">
-              Doporučená délka
+              {t('recommendedDuration')}
             </span>
             <div className="quick-chips" role="group" aria-labelledby="inbox-mins-label">
               {[10, 15, 30, 45, 60].map((m) => (
@@ -138,7 +138,7 @@ export function InboxView({
 
           <div className="field">
             <label className="field-label" htmlFor="inbox-url">
-              Odkaz (nepovinné)
+              {t('linkOptional')}
             </label>
             <input
               id="inbox-url"
@@ -160,11 +160,11 @@ export function InboxView({
             style={{ flex: '1 1 240px' }}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Krátká poznámka (nepovinné)…"
-            aria-label="Krátká poznámka (nepovinné)"
+            placeholder={t('shortNotePlaceholder')}
+            aria-label={t('shortNotePlaceholder')}
           />
           <button type="submit" className="btn btn-primary" id="btn-add-inbox">
-            <Plus size={16} /> Uložit do šuplíku
+            <Plus size={16} /> {t('saveToInbox')}
           </button>
         </div>
       </form>
@@ -172,9 +172,9 @@ export function InboxView({
       {items.length === 0 ? (
         <div className="card card-pad" style={{ textAlign: 'center', padding: '36px 20px' }}>
           <IconGraphic icon="check" size={44} />
-          <h2 style={{ margin: '10px 0 4px', fontSize: 18 }}>Šuplík je krásně prázdný</h2>
+          <h2 style={{ margin: '10px 0 4px', fontSize: 18 }}>{t('inboxEmptyTitle')}</h2>
           <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: 14 }}>
-            Všechny úkoly máš rozvržené v pásmech dne nebo splněné.
+            {t('inboxEmptyDesc')}
           </p>
         </div>
       ) : (
@@ -208,7 +208,7 @@ export function InboxView({
                         className="launch-link"
                       >
                         <ExternalLink size={13} />
-                        {item.launchLabel || 'Otevřít odkaz'}
+                        {item.launchLabel || t('openLink')}
                       </a>
                     </div>
                   )}
@@ -219,14 +219,14 @@ export function InboxView({
                       className="btn btn-sm"
                       onClick={() => onScheduleInboxItem(item.id, todayISO, chosenBand)}
                     >
-                      <CalendarPlus size={14} /> Dnes
+                      <CalendarPlus size={14} /> {t('today')}
                     </button>
                     <button
                       type="button"
                       className="btn btn-sm"
                       onClick={() => onScheduleInboxItem(item.id, tomorrowISO, chosenBand)}
                     >
-                      Zítra
+                      {t('tomorrow')}
                     </button>
 
                     <input
@@ -239,7 +239,7 @@ export function InboxView({
                       onChange={(e) =>
                         setTargetDates((prev) => ({ ...prev, [item.id]: e.target.value }))
                       }
-                      aria-label="Datum naplánování"
+                      aria-label={t('dayLabel')}
                     />
 
                     <select
@@ -251,11 +251,11 @@ export function InboxView({
                       onChange={(e) =>
                         setTargetBands((prev) => ({ ...prev, [item.id]: e.target.value }))
                       }
-                      aria-label="Pásmo dne"
+                      aria-label={t('timeBandLabel')}
                     >
                       {profile.timeBands.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.label}
+                          {bandLabel(b)}
                         </option>
                       ))}
                     </select>
@@ -265,14 +265,14 @@ export function InboxView({
                       className="btn btn-sm btn-primary"
                       onClick={() => onScheduleInboxItem(item.id, chosenDate, chosenBand)}
                     >
-                      Zařadit
+                      {t('scheduleAction')}
                     </button>
 
                     <button
                       type="button"
                       className="btn btn-sm btn-ghost btn-danger"
                       onClick={() => onDeleteInboxItem(item.id)}
-                      aria-label={`Smazat ${item.title}`}
+                      aria-label={`${t('delete')} ${item.title}`}
                     >
                       <Trash2 size={14} />
                     </button>

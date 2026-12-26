@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface PinLockModalProps {
   expectedPin: string;
@@ -11,13 +12,17 @@ interface PinLockModalProps {
 
 export function PinLockModal({
   expectedPin,
-  title = 'Rodičovský zámek',
-  subtitle = 'Zadej 4místný rodičovský PIN pro přepnutí profilu nebo úpravy.',
+  title,
+  subtitle,
   onUnlock,
   onClose,
 }: PinLockModalProps) {
+  const { t } = useI18n();
   const [digits, setDigits] = useState('');
   const [error, setError] = useState(false);
+
+  const resolvedTitle = title ?? t('pinTitle');
+  const resolvedSubtitle = subtitle ?? t('pinSubtitle');
 
   const pressDigit = (d: string) => {
     if (digits.length >= 4) return;
@@ -42,19 +47,19 @@ export function PinLockModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Lock size={18} />
             <h2 id="pin-title" className="modal-title">
-              {title}
+              {resolvedTitle}
             </h2>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Zavřít">
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
 
         <p style={{ margin: '0 0 6px', fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-          {subtitle}
+          {resolvedSubtitle}
         </p>
 
-        <div className="pin-dots" aria-label={`Zadáno ${digits.length} ze 4 číslic`}>
+        <div className="pin-dots" aria-label={`${digits.length}/4`}>
           {[0, 1, 2, 3].map((idx) => (
             <span key={idx} className={`pin-dot ${idx < digits.length ? 'filled' : ''}`} />
           ))}
@@ -62,7 +67,7 @@ export function PinLockModal({
 
         {error && (
           <p style={{ color: 'var(--accent-coral)', fontSize: 13, fontWeight: 700, margin: '0 0 12px' }}>
-            Nesprávný PIN (výchozí je 1234).
+            {t('pinWrong')}
           </p>
         )}
 

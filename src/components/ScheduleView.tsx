@@ -15,17 +15,15 @@ import {
 } from 'lucide-react';
 import type { FamilyProfile, Project, ScheduleItem } from '../types/models';
 import {
-  DAY_NAMES_SHORT,
   addDays,
-  formatCzechDayDate,
   formatDuration,
   formatShortDayMonth,
-  formatWeekRange,
   getDayOfWeek,
   getTodayISO,
   getWeekDates,
   getWeekStartISO,
 } from '../utils/dates';
+import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 
 interface ScheduleViewProps {
@@ -61,6 +59,7 @@ export function ScheduleView({
   onOpenPdfModal,
   onRolloverYesterday,
 }: ScheduleViewProps) {
+  const { t, lang, dayShort, formatDayDate, formatWeekRange, bandLabel, bandHint } = useI18n();
   const todayISO = getTodayISO();
   const yesterdayISO = addDays(todayISO, -1);
   const weekStartISO = getWeekStartISO(selectedDate);
@@ -133,18 +132,25 @@ export function ScheduleView({
     onSelectDate(addDays(selectedDate, deltaWeeks * 7));
   };
 
+  const yesterdayBlockWord =
+    yesterdayUnfinishedCount === 1
+      ? t('blockOne')
+      : yesterdayUnfinishedCount < 5
+        ? t('blockFew')
+        : t('blockMany');
+
   return (
-    <section aria-label="Denní a týdenní rozvrh">
+    <section aria-label={t('scheduleTitle')}>
       <div className="page-header">
         <div>
           <h1 className="page-title">
-            {isKids ? `Ahoj, ${profile.name}!` : 'Živý rozvrh'}
+            {isKids ? `${t('hiKid')}, ${profile.name}!` : t('scheduleTitle')}
           </h1>
           <p className="page-subtitle">
             {activeViewMode === 'week'
               ? formatWeekRange(weekStartISO)
-              : formatCzechDayDate(selectedDate)}
-            {!isKids && ` · Plánováno ${formatDuration(selectedDayMinutes)}`}
+              : formatDayDate(selectedDate)}
+            {!isKids && ` · ${t('planned')} ${formatDuration(selectedDayMinutes)}`}
           </p>
         </div>
 
@@ -154,7 +160,7 @@ export function ScheduleView({
               type="button"
               className="btn btn-icon"
               onClick={() => shiftWeek(-1)}
-              aria-label="Předchozí týden"
+              aria-label={t('prevWeek')}
             >
               <ChevronLeft size={18} />
             </button>
@@ -163,20 +169,20 @@ export function ScheduleView({
               className="btn btn-sm"
               onClick={() => onSelectDate(todayISO)}
             >
-              Dnes
+              {t('today')}
             </button>
             <button
               type="button"
               className="btn btn-icon"
               onClick={() => shiftWeek(1)}
-              aria-label="Další týden"
+              aria-label={t('nextWeek')}
             >
               <ChevronRight size={18} />
             </button>
           </div>
 
           {!kidLockActive && (
-            <div className="pill-tabs" role="tablist" aria-label="Přepínač zobrazení">
+            <div className="pill-tabs" role="tablist" aria-label={t('navSchedule')}>
               <button
                 type="button"
                 role="tab"
@@ -184,7 +190,7 @@ export function ScheduleView({
                 className={`pill-tab ${activeViewMode === 'day' ? 'active' : ''}`}
                 onClick={() => setViewMode('day')}
               >
-                Den
+                {t('day')}
               </button>
               <button
                 type="button"
@@ -193,7 +199,7 @@ export function ScheduleView({
                 className={`pill-tab ${activeViewMode === 'week' ? 'active' : ''}`}
                 onClick={() => setViewMode('week')}
               >
-                Týden
+                {t('week')}
               </button>
             </div>
           )}
@@ -207,7 +213,7 @@ export function ScheduleView({
                 id="btn-open-pdf-export"
               >
                 <Printer size={16} />
-                <span>PDF na ledničku</span>
+                <span>{t('pdfFridge')}</span>
               </button>
               <button
                 type="button"
@@ -218,7 +224,7 @@ export function ScheduleView({
                 id="btn-add-block-header"
               >
                 <Plus size={16} />
-                <span>Přidat blok</span>
+                <span>{t('addBlock')}</span>
               </button>
             </>
           )}
@@ -232,7 +238,7 @@ export function ScheduleView({
           <div className="kids-reward-progress">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
               <strong style={{ fontSize: 17 }}>
-                Cíl týdne: {profile.rewardConfig.title}
+                {t('weekGoal')}: {profile.rewardConfig.title}
               </strong>
               <span style={{ fontSize: 16, fontWeight: 900, color: '#b45309' }}>
                 {weekStarsEarned} / {targetStars} ⭐
@@ -243,11 +249,16 @@ export function ScheduleView({
             </div>
             <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', marginTop: 5 }}>
               {weekStarsEarned >= targetStars
-                ? 'Hurá! Týdenní odměna je vybojovaná!'
+                ? t('rewardUnlocked')
                 : (() => {
                     const rem = targetStars - weekStarsEarned;
-                    const word = rem === 1 ? 'hvězdička' : rem < 5 ? 'hvězdičky' : 'hvězdiček';
-                    return `Ještě ${rem} ${word} a odměna je tvoje!`;
+                    const word =
+                      rem === 1
+                        ? t('starsRemainingOne')
+                        : rem < 5
+                          ? t('starsRemainingFew')
+                          : t('starsRemainingMany');
+                    return `${t('starsMorePrefix')} ${rem} ${word} ${t('starsMoreSuffix')}`;
                   })()}
             </div>
           </div>
@@ -258,13 +269,8 @@ export function ScheduleView({
       {!isKids && yesterdayUnfinishedCount > 0 && (
         <div className="rollover-banner">
           <div className="rollover-text">
-            Ze včerejška zůstalo nedokončeno <strong>{yesterdayUnfinishedCount}</strong>{' '}
-            {yesterdayUnfinishedCount === 1
-              ? 'blok'
-              : yesterdayUnfinishedCount < 5
-                ? 'bloky'
-                : 'bloků'}
-            . Chceš si je v klidu přesunout bez výčitek?
+            {t('rolloverPrefix')} <strong>{yesterdayUnfinishedCount}</strong> {yesterdayBlockWord}.{' '}
+            {t('rolloverSuffix')}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -272,14 +278,14 @@ export function ScheduleView({
               className="btn btn-sm btn-primary"
               onClick={() => onRolloverYesterday('today')}
             >
-              Přesunout na dnešek
+              {t('moveToToday')}
             </button>
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => onRolloverYesterday('inbox')}
             >
-              Do šuplíku
+              {t('moveToInbox')}
             </button>
           </div>
         </div>
@@ -287,7 +293,7 @@ export function ScheduleView({
 
       {/* TÝDENNÍ LIŠTA DNŮ (pro denní pohled) */}
       {activeViewMode === 'day' && (
-        <div className="week-strip" role="navigation" aria-label="Výběr dne v týdnu">
+        <div className="week-strip" role="navigation" aria-label={t('daysOfWeek')}>
           {weekDates.map((d) => {
             const dow = getDayOfWeek(d);
             const dayItems = itemsByDate.get(d) ?? [];
@@ -302,7 +308,7 @@ export function ScheduleView({
                 className={`week-day-pill ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
                 onClick={() => onSelectDate(d)}
               >
-                <span className="week-day-name">{DAY_NAMES_SHORT[dow]}</span>
+                <span className="week-day-name">{dayShort(dow)}</span>
                 <span className="week-day-num">{dayNum}</span>
                 <span className="week-day-dots">
                   {dayItems.slice(0, 4).map((it) => (
@@ -325,11 +331,12 @@ export function ScheduleView({
             <div className="card day-summary-bar">
               <div>
                 <strong>
-                  Splněno {selectedDayDone} z {selectedDayItems.length} bloků
+                  {t('completedOf')} {selectedDayDone} {t('ofWord')} {selectedDayItems.length}{' '}
+                  {lang === 'en' ? 'blocks' : 'bloků'}
                 </strong>
                 <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                  Odpracováno {formatDuration(selectedDayDoneMinutes)} z doporučených{' '}
-                  {formatDuration(selectedDayMinutes)}
+                  {t('loggedOfRecommended')} {formatDuration(selectedDayDoneMinutes)}{' '}
+                  {t('ofRecommended')} {formatDuration(selectedDayMinutes)}
                 </div>
               </div>
               <div style={{ minWidth: 160, flex: '0 1 260px' }}>
@@ -355,6 +362,7 @@ export function ScheduleView({
                 .filter((i) => i.bandId === band.id)
                 .sort((a, b) => a.order - b.order);
               const bandMinutes = bandItems.reduce((s, i) => s + i.recommendedMinutes, 0);
+              const bLabel = bandLabel(band);
 
               return (
                 <div key={band.id} className="band-section">
@@ -362,8 +370,8 @@ export function ScheduleView({
                     <div className="band-title-group">
                       <IconGraphic icon={band.iconKey} size={isKids ? 34 : 26} />
                       <div>
-                        <h2 className="band-title">{band.label}</h2>
-                        <span className="band-hint">{band.hint}</span>
+                        <h2 className="band-title">{bLabel}</h2>
+                        <span className="band-hint">{bandHint(band)}</span>
                       </div>
                     </div>
 
@@ -378,9 +386,9 @@ export function ScheduleView({
                           type="button"
                           className="btn btn-sm btn-ghost"
                           onClick={() => onOpenCreateModal(selectedDate, band.id)}
-                          aria-label={`Přidat do pásma ${band.label}`}
+                          aria-label={`${t('add')} — ${bLabel}`}
                         >
-                          <Plus size={15} /> Přidat
+                          <Plus size={15} /> {t('add')}
                         </button>
                       )}
                     </div>
@@ -393,11 +401,11 @@ export function ScheduleView({
                         className="band-empty"
                         onClick={() => onOpenCreateModal(selectedDate, band.id)}
                       >
-                        + Volné pásmo · kliknutím naplánuješ blok
+                        {t('freeBandClick')}
                       </button>
                     ) : (
                       <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-muted)' }}>
-                        Volno na hraní!
+                        {t('freePlayTime')}
                       </p>
                     )
                   ) : isKids ? (
@@ -410,7 +418,7 @@ export function ScheduleView({
                             className={`kid-task-card accent-${item.color} ${done ? 'is-done' : ''}`}
                           >
                             {done && (
-                              <div className="kid-star-badge" aria-label="Získaná hvězdička">
+                              <div className="kid-star-badge" aria-label="⭐">
                                 <Star size={17} fill="currentColor" />
                               </div>
                             )}
@@ -444,7 +452,7 @@ export function ScheduleView({
                                   className="launch-link"
                                 >
                                   <ExternalLink size={13} />
-                                  {item.launchLabel || 'Otevřít'}
+                                  {item.launchLabel || t('open')}
                                 </a>
                               )}
                               {!isPreschool && !done && (
@@ -453,7 +461,7 @@ export function ScheduleView({
                                   className="btn btn-sm"
                                   onClick={() => onOpenFocusTimer(item)}
                                 >
-                                  <Play size={13} /> Časovač
+                                  <Play size={13} /> {t('timer')}
                                 </button>
                               )}
                               {!kidLockActive && (
@@ -461,7 +469,7 @@ export function ScheduleView({
                                   type="button"
                                   className="btn btn-sm btn-ghost"
                                   onClick={() => onOpenEditModal(item)}
-                                  aria-label={`Upravit ${item.title}`}
+                                  aria-label={`${t('edit')} ${item.title}`}
                                 >
                                   <Pencil size={13} />
                                 </button>
@@ -473,7 +481,11 @@ export function ScheduleView({
                               className="kid-check-cta"
                               onClick={() => onToggleDone(item)}
                             >
-                              {done ? 'Hotovo! ⭐' : isPreschool ? 'Mám hotovo!' : 'Splnit ⭐'}
+                              {done
+                                ? t('kidDone')
+                                : isPreschool
+                                  ? t('kidPreschoolCta')
+                                  : t('kidSchoolCta')}
                             </button>
                           </div>
                         );
@@ -505,7 +517,7 @@ export function ScheduleView({
                                   onToggleDone(item);
                                 }
                               }}
-                              aria-label={done ? `Zrušit splnění ${item.title}` : `Splnit ${item.title}`}
+                              aria-label={item.title}
                             >
                               {done && <Check size={14} strokeWidth={3} />}
                             </button>
@@ -516,7 +528,7 @@ export function ScheduleView({
                                 <h3 className="schedule-card-title">{item.title}</h3>
                                 {item.isReview && (
                                   <span className="badge badge-accent">
-                                    <RefreshCw size={11} /> Opakování #{item.reviewStep ?? 1}
+                                    <RefreshCw size={11} /> {t('review')} #{item.reviewStep ?? 1}
                                   </span>
                                 )}
                                 {linkedProject && (
@@ -529,14 +541,17 @@ export function ScheduleView({
                                   <Clock size={12} /> {item.recommendedMinutes} min
                                 </span>
                                 {item.suggestedTimeLabel && (
-                                  <span>Doporučený čas: {item.suggestedTimeLabel}</span>
+                                  <span>
+                                    {t('suggestedTime')}: {item.suggestedTimeLabel}
+                                  </span>
                                 )}
-                                {item.isRoutine && <span className="badge">Rutina</span>}
+                                {item.isRoutine && <span className="badge">{t('routine')}</span>}
                               </div>
 
                               {(item.note || linkedProject?.lastBookmarkNote) && (
                                 <p className="schedule-note">
-                                  {item.note || `Kde jsem skončil: ${linkedProject?.lastBookmarkNote}`}
+                                  {item.note ||
+                                    `${t('whereILeftOff')}: ${linkedProject?.lastBookmarkNote}`}
                                 </p>
                               )}
 
@@ -549,7 +564,7 @@ export function ScheduleView({
                                     className="launch-link"
                                   >
                                     <ExternalLink size={13} />
-                                    {item.launchLabel || 'Otevřít odkaz'}
+                                    {item.launchLabel || t('openLink')}
                                   </a>
                                 )}
                                 {!done && (
@@ -558,7 +573,7 @@ export function ScheduleView({
                                     className="btn btn-sm"
                                     onClick={() => onOpenFocusTimer(item)}
                                   >
-                                    <Play size={13} /> Fokus ({item.recommendedMinutes}m)
+                                    <Play size={13} /> {t('focus')} ({item.recommendedMinutes}m)
                                   </button>
                                 )}
                                 {isLearning && linkedProject && (
@@ -567,7 +582,7 @@ export function ScheduleView({
                                     className="btn btn-sm"
                                     onClick={() => onOpenLearningCheckIn(item)}
                                   >
-                                    <Brain size={13} /> Opakování
+                                    <Brain size={13} /> {t('review')}
                                   </button>
                                 )}
                                 <button
@@ -575,7 +590,7 @@ export function ScheduleView({
                                   className="btn btn-sm btn-ghost"
                                   onClick={() => onOpenEditModal(item)}
                                 >
-                                  <Pencil size={13} /> Upravit
+                                  <Pencil size={13} /> {t('edit')}
                                 </button>
                               </div>
                             </div>
@@ -599,7 +614,7 @@ export function ScheduleView({
               <tr>
                 <th className="weekly-col-band">
                   <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 700 }}>
-                    Pásmo dne
+                    {t('timeBandCol')}
                   </div>
                 </th>
                 {weekDates.map((d) => {
@@ -613,12 +628,12 @@ export function ScheduleView({
                     <th key={d} className={isToday ? 'is-today' : ''}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <strong style={{ fontSize: 14 }}>
-                          {DAY_NAMES_SHORT[dow]} {formatShortDayMonth(d)}
+                          {dayShort(dow)} {formatShortDayMonth(d, lang)}
                         </strong>
-                        {isToday && <span className="badge badge-accent">Dnes</span>}
+                        {isToday && <span className="badge badge-accent">{t('today')}</span>}
                       </div>
                       <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 4 }} className="mono">
-                        {totalMin > 0 ? formatDuration(totalMin) : 'Volno'}
+                        {totalMin > 0 ? formatDuration(totalMin) : t('free')}
                         {dayItems.length > 0 && ` · ${doneCount}/${dayItems.length}`}
                       </div>
                     </th>
@@ -633,8 +648,8 @@ export function ScheduleView({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <IconGraphic icon={band.iconKey} size={24} />
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: 13.5 }}>{band.label}</div>
-                        <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{band.hint}</div>
+                        <div style={{ fontWeight: 800, fontSize: 13.5 }}>{bandLabel(band)}</div>
+                        <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{bandHint(band)}</div>
                       </div>
                     </div>
                   </td>
@@ -674,7 +689,7 @@ export function ScheduleView({
                                         onToggleDone(item);
                                       }
                                     }}
-                                    aria-label={`Splnit ${item.title}`}
+                                    aria-label={item.title}
                                   >
                                     {done && <Check size={11} strokeWidth={3} />}
                                   </button>
@@ -689,7 +704,7 @@ export function ScheduleView({
 
                                   <div style={{ display: 'inline-flex', gap: 4 }}>
                                     {item.isReview && (
-                                      <span title={`Opakování #${item.reviewStep ?? 1}`}>
+                                      <span title={`${t('review')} #${item.reviewStep ?? 1}`}>
                                         <RefreshCw size={12} />
                                       </span>
                                     )}
@@ -699,7 +714,7 @@ export function ScheduleView({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={(e) => e.stopPropagation()}
-                                        title={item.launchLabel || 'Otevřít odkaz'}
+                                        title={item.launchLabel || t('openLink')}
                                         style={{ color: 'var(--item-accent)' }}
                                       >
                                         <ExternalLink size={13} />
@@ -718,7 +733,7 @@ export function ScheduleView({
                                           padding: 0,
                                           color: 'var(--ink-secondary)',
                                         }}
-                                        title="Spustit fokus časovač"
+                                        title={t('startFocusTimer')}
                                       >
                                         <Play size={13} />
                                       </button>
@@ -735,7 +750,7 @@ export function ScheduleView({
                               className="cell-add-btn"
                               onClick={() => onOpenCreateModal(d, band.id)}
                             >
-                              + Přidat
+                              {t('addShort')}
                             </button>
                           )}
                         </div>

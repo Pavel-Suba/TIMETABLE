@@ -2,6 +2,15 @@
   "firestore": {
     "rules": "firestore.rules"
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
   "hosting": {
     "public": "dist",
     "ignore": [
@@ -30,6 +39,13 @@
       }
     ],
     "rewrites": [
+      {
+        "source": "/api/ai/**",
+        "function": {
+          "functionId": "aiPlannerProxy",
+          "region": "europe-west3"
+        }
+      },
       {
         "source": "**",
         "destination": "/index.html"

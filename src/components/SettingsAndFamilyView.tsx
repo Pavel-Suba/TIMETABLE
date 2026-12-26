@@ -4,6 +4,7 @@ import {
   Calendar,
   Cloud,
   Download,
+  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -12,6 +13,7 @@ import {
   Printer,
   RefreshCw,
   RotateCcw,
+  Sparkles,
   Sun,
   Trash2,
   UserPlus,
@@ -30,7 +32,6 @@ import type {
   WeeklyTemplateItem,
 } from '../types/models';
 import {
-  DAY_NAMES_SHORT,
   addDays,
   formatDuration,
   getTodayISO,
@@ -49,7 +50,10 @@ import {
   getProfileDeletionSummary,
 } from '../store/workspaceLogic';
 import type { SyncStatus } from '../store/useWorkspaceStore';
-import { ALL_ICON_KEYS, ICON_LABELS } from '../data/iconMeta';
+import { ALL_ICON_KEYS } from '../data/iconMeta';
+import { useI18n } from '../i18n/I18nContext';
+import { isAiConfigured } from '../ai/aiClient';
+import type { AiConnectionMode, AiSettings, ThinkingLevel, TtsEngine } from '../ai/types';
 import { IconGraphic } from './IconGraphic';
 import { ProfileAvatar } from './ProfileAvatar';
 
@@ -64,6 +68,8 @@ interface SettingsAndFamilyViewProps {
   isFirebaseConfigured: boolean;
   syncStatus: SyncStatus;
   syncError: string | null;
+  aiSettings: AiSettings;
+  onUpdateAiSettings: (patch: Partial<AiSettings>) => void;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onSelectProfile: (profileId: string) => void;
@@ -81,16 +87,6 @@ interface SettingsAndFamilyViewProps {
 }
 
 const ACCENTS: AccentColor[] = ['teal', 'sage', 'terracotta', 'amber', 'sky', 'coral', 'slate'];
-
-const ACCENT_LABELS: Record<AccentColor, string> = {
-  teal: 'Tyrkysová',
-  sage: 'Šalvějová',
-  terracotta: 'Terakotová',
-  amber: 'Jantarová',
-  sky: 'Nebeská',
-  coral: 'Korálová',
-  slate: 'Břidlicová',
-};
 
 const PROFILE_EMOJIS = [
   '👨',
@@ -124,6 +120,8 @@ export function SettingsAndFamilyView({
   isFirebaseConfigured,
   syncStatus,
   syncError,
+  aiSettings,
+  onUpdateAiSettings,
   onSignIn,
   onSignOut,
   onSelectProfile,
@@ -139,8 +137,14 @@ export function SettingsAndFamilyView({
   onOpenPdfModal,
   onResetDemoData,
 }: SettingsAndFamilyViewProps) {
+  const { t, lang, dayShort, bandLabel, bandHint, iconLabel, accentLabel } = useI18n();
   const [subTab, setSubTab] = useState<SettingsSubTab>(initialSubTab);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Lokální drafty pro AI nastavení
+  const [aiModeDraft, setAiModeDraft] = useState<AiConnectionMode>(aiSettings.connectionMode);
+  const [aiProxyDraft, setAiProxyDraft] = useState(aiSettings.proxyUrl);
+  const [aiKeyDraft, setAiKeyDraft] = useState(aiSettings.byokApiKey);
 
   // Formulář pro přidání do týdenní šablony
   const [tplTitle, setTplTitle] = useState('');
@@ -319,20 +323,21 @@ export function SettingsAndFamilyView({
   };
 
   const notifPerm = getNotificationPermission();
+  const aiReady = isAiConfigured(aiSettings);
 
   return (
-    <section aria-label="Šablona, rodina, PDF a nastavení">
+    <section aria-label={t('settingsTitle')}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Šablona, Rodina & Nastavení</h1>
+          <h1 className="page-title">{t('settingsTitle')}</h1>
           <p className="page-subtitle">
-            Aktivní profil: <strong>{activeProfile.name}</strong> ({activeProfile.ageLabel || activeProfile.mode})
+            {t('activeProfileLabel')}: <strong>{activeProfile.name}</strong> ({activeProfile.ageLabel || activeProfile.mode})
           </p>
         </div>
 
         <div className="toolbar-row">
           <button type="button" className="btn btn-primary" onClick={onOpenPdfModal}>
-            <Printer size={16} /> PDF na ledničku
+            <Printer size={16} /> {t('pdfFridge')}
           </button>
           <div className="pill-tabs" role="tablist">
             <button
@@ -342,7 +347,7 @@ export function SettingsAndFamilyView({
               className={`pill-tab ${subTab === 'template' ? 'active' : ''}`}
               onClick={() => setSubTab('template')}
             >
-              Šablona týdne
+              {t('subTabTemplate')}
             </button>
             <button
               type="button"
@@ -351,7 +356,7 @@ export function SettingsAndFamilyView({
               className={`pill-tab ${subTab === 'family' ? 'active' : ''}`}
               onClick={() => setSubTab('family')}
             >
-              Rodina & Mód
+              {t('subTabFamily')}
             </button>
             <button
               type="button"
@@ -360,7 +365,7 @@ export function SettingsAndFamilyView({
               className={`pill-tab ${subTab === 'stats' ? 'active' : ''}`}
               onClick={() => setSubTab('stats')}
             >
-              Statistiky
+              {t('subTabStats')}
             </button>
             <button
               type="button"
@@ -369,7 +374,7 @@ export function SettingsAndFamilyView({
               className={`pill-tab ${subTab === 'sync' ? 'active' : ''}`}
               onClick={() => setSubTab('sync')}
             >
-              Cloud & Hodinky
+              {t('subTabSync')}
             </button>
           </div>
         </div>
@@ -401,10 +406,10 @@ export function SettingsAndFamilyView({
             >
               <div>
                 <h2 style={{ margin: 0, fontSize: 17 }}>
-                  Výchozí týdenní šablona — {activeProfile.name}
+                  {t('weeklyTemplateHeading')} — {activeProfile.name}
                 </h2>
                 <p style={{ margin: '3px 0 0', fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                  Nové týdny se z ní automaticky naplní. Ruční změny v konkrétním týdnu šablonu nezmění.
+                  {t('weeklyTemplateDesc')}
                 </p>
               </div>
               <button
@@ -412,11 +417,11 @@ export function SettingsAndFamilyView({
                 className="btn btn-primary"
                 onClick={() => {
                   onApplyTemplateToCurrentWeek();
-                  showToast('Aktuální týden byl aktualizován podle šablony (hotové bloky zůstaly zachovány).');
+                  showToast(t('templateSyncedToast'));
                 }}
                 id="btn-sync-template-week"
               >
-                <RefreshCw size={15} /> Promítnout i do tohoto týdne
+                <RefreshCw size={15} /> {t('applyTemplateToWeek')}
               </button>
             </div>
 
@@ -424,7 +429,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="tpl-title">
-                    Nová pravidelná položka do šablony
+                    {t('newTemplateItem')}
                   </label>
                   <input
                     id="tpl-title"
@@ -434,15 +439,19 @@ export function SettingsAndFamilyView({
                     onChange={(e) => setTplTitle(e.target.value)}
                     placeholder={
                       activeProfile.mode === 'child'
-                        ? 'Např. Zoubky, Hudebka, Fotbal…'
-                        : 'Např. Duolingo, Databricks, Běhání…'
+                        ? lang === 'en'
+                          ? 'e.g. Brush teeth, Music, Soccer…'
+                          : 'Např. Zoubky, Hudebka, Fotbal…'
+                        : lang === 'en'
+                          ? 'e.g. Duolingo, Databricks, Running…'
+                          : 'Např. Duolingo, Databricks, Běhání…'
                     }
                     required
                   />
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="tpl-band">
-                    Časové pásmo
+                    {t('timeBandLabel')}
                   </label>
                   <select
                     id="tpl-band"
@@ -453,7 +462,7 @@ export function SettingsAndFamilyView({
                   >
                     {activeProfile.timeBands.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.label} ({b.hint})
+                        {bandLabel(b)} ({bandHint(b)})
                       </option>
                     ))}
                   </select>
@@ -462,7 +471,7 @@ export function SettingsAndFamilyView({
 
               <div className="field">
                 <span className="field-label" id="tpl-days-label">
-                  Dny v týdnu
+                  {t('daysOfWeek')}
                 </span>
                 <div className="quick-chips" role="group" aria-labelledby="tpl-days-label">
                   {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).map((day) => (
@@ -473,7 +482,7 @@ export function SettingsAndFamilyView({
                       aria-pressed={tplDays.includes(day)}
                       onClick={() => toggleDaySelection(day)}
                     >
-                      {DAY_NAMES_SHORT[day]}
+                      {dayShort(day)}
                     </button>
                   ))}
                   <button
@@ -481,14 +490,14 @@ export function SettingsAndFamilyView({
                     className="btn btn-sm btn-ghost"
                     onClick={() => setTplDays([1, 2, 3, 4, 5, 6, 7])}
                   >
-                    Každý den
+                    {t('everyDay')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost"
                     onClick={() => setTplDays([1, 2, 3, 4, 5])}
                   >
-                    Po–Pá
+                    {t('weekdays')}
                   </button>
                 </div>
               </div>
@@ -496,7 +505,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="tpl-mins">
-                    Doporučená délka (min)
+                    {t('recommendedDuration')} (min)
                   </label>
                   <input
                     id="tpl-mins"
@@ -512,7 +521,7 @@ export function SettingsAndFamilyView({
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="tpl-hint">
-                    Doporučený čas (nepovinné)
+                    {t('suggestedTimeOptional')}
                   </label>
                   <input
                     id="tpl-hint"
@@ -520,7 +529,7 @@ export function SettingsAndFamilyView({
                     className="input"
                     value={tplHint}
                     onChange={(e) => setTplHint(e.target.value)}
-                    placeholder="cca 19:00"
+                    placeholder={lang === 'en' ? '~19:00' : 'cca 19:00'}
                   />
                 </div>
               </div>
@@ -528,7 +537,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="tpl-url">
-                    Odkaz (nepovinné)
+                    {t('linkOptional')}
                   </label>
                   <input
                     id="tpl-url"
@@ -542,7 +551,7 @@ export function SettingsAndFamilyView({
                 </div>
                 <div className="field">
                   <span className="field-label" id="tpl-color-label">
-                    Barva
+                    {t('colorLabel')}
                   </span>
                   <div
                     className="color-swatch-row"
@@ -555,8 +564,8 @@ export function SettingsAndFamilyView({
                         key={c}
                         type="button"
                         className={`color-swatch accent-${c} ${tplColor === c ? 'active' : ''}`}
-                        title={ACCENT_LABELS[c]}
-                        aria-label={`Barva ${ACCENT_LABELS[c]}`}
+                        title={accentLabel(c)}
+                        aria-label={accentLabel(c)}
                         aria-pressed={tplColor === c}
                         onClick={() => setTplColor(c)}
                       />
@@ -567,7 +576,7 @@ export function SettingsAndFamilyView({
 
               <div className="field">
                 <span className="field-label" id="tpl-icon-label">
-                  Ikonka
+                  {t('iconsTab')}
                 </span>
                 <div className="icon-picker-grid" role="group" aria-labelledby="tpl-icon-label">
                   {ALL_ICON_KEYS.slice(0, 18).map((k) => (
@@ -575,8 +584,8 @@ export function SettingsAndFamilyView({
                       key={k}
                       type="button"
                       className={`icon-pick-btn ${tplIcon === k ? 'active' : ''}`}
-                      title={ICON_LABELS[k]}
-                      aria-label={`Ikonka ${ICON_LABELS[k]}`}
+                      title={iconLabel(k)}
+                      aria-label={iconLabel(k)}
                       aria-pressed={tplIcon === k}
                       onClick={() => setTplIcon(k)}
                     >
@@ -595,10 +604,10 @@ export function SettingsAndFamilyView({
                     checked={tplRoutine}
                     onChange={(e) => setTplRoutine(e.target.checked)}
                   />
-                  Denní rutina
+                  {t('dailyRoutine')}
                 </label>
                 <button type="submit" className="btn btn-primary">
-                  <Plus size={15} /> Přidat do šablony
+                  <Plus size={15} /> {t('addToTemplate')}
                 </button>
               </div>
             </form>
@@ -607,27 +616,31 @@ export function SettingsAndFamilyView({
           {/* SEZNAM POLOŽEK ŠABLONY PODLE DNŮ */}
           <div className="cards-grid-2">
             {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).map((day) => {
-              const dayTemplates = profileTemplates.filter((t) => t.dayOfWeek === day);
+              const dayTemplates = profileTemplates.filter((tItem) => tItem.dayOfWeek === day);
+              const countWord =
+                lang === 'en'
+                  ? dayTemplates.length === 1
+                    ? 'item'
+                    : 'items'
+                  : dayTemplates.length === 1
+                    ? 'položka'
+                    : dayTemplates.length >= 2 && dayTemplates.length <= 4
+                      ? 'položky'
+                      : 'položek';
               return (
                 <div key={day} className="card card-pad">
                   <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>
-                    {DAY_NAMES_SHORT[day]} · {dayTemplates.length}{' '}
-                    {dayTemplates.length === 1
-                      ? 'položka'
-                      : dayTemplates.length >= 2 && dayTemplates.length <= 4
-                        ? 'položky'
-                        : 'položek'}
+                    {dayShort(day)} · {dayTemplates.length} {countWord}
                   </h3>
                   {dayTemplates.length === 0 ? (
                     <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
-                      Volný den v šabloně.
+                      {t('freeDayInTemplate')}
                     </p>
                   ) : (
                     <div className="band-cards">
                       {dayTemplates.map((item) => {
-                        const bandLabel =
-                          activeProfile.timeBands.find((b) => b.id === item.bandId)?.label ??
-                          item.bandId;
+                        const foundBand = activeProfile.timeBands.find((b) => b.id === item.bandId);
+                        const bLabel = foundBand ? bandLabel(foundBand) : item.bandId;
                         return (
                           <div
                             key={item.id}
@@ -638,7 +651,7 @@ export function SettingsAndFamilyView({
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontWeight: 700, fontSize: 13.5 }}>{item.title}</div>
                               <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
-                                {bandLabel} · {item.recommendedMinutes} min
+                                {bLabel} · {item.recommendedMinutes} min
                                 {item.suggestedTimeLabel ? ` · ${item.suggestedTimeLabel}` : ''}
                               </div>
                             </div>
@@ -647,13 +660,13 @@ export function SettingsAndFamilyView({
                               className="btn btn-sm btn-ghost"
                               onClick={() => onToggleTemplateItem(item.id)}
                             >
-                              {item.active ? 'Aktivní' : 'Vypnuto'}
+                              {item.active ? t('active') : t('disabled')}
                             </button>
                             <button
                               type="button"
                               className="btn btn-sm btn-ghost btn-danger"
                               onClick={() => onDeleteTemplateItem(item.id)}
-                              aria-label="Smazat ze šablony"
+                              aria-label={t('delete')}
                             >
                               <Trash2 size={14} />
                             </button>
@@ -688,11 +701,11 @@ export function SettingsAndFamilyView({
                     <strong style={{ fontSize: 16 }}>{prof.name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
                       {prof.mode === 'adult'
-                        ? 'Dospělý · minimalistický mód'
-                        : `Dětský mód · ${
+                        ? t('adultMinimalDesc')
+                        : `${t('kidsModeDesc')} · ${
                             prof.childAgeGroup === 'preschool'
-                              ? 'Předškolák (obrázky)'
-                              : 'Školák (obrázky + čas)'
+                              ? t('preschoolShort')
+                              : t('schoolShort')
                           }`}
                       {prof.ageLabel ? ` · ${prof.ageLabel}` : ''}
                     </div>
@@ -705,10 +718,10 @@ export function SettingsAndFamilyView({
                     className="btn btn-sm btn-primary"
                     onClick={() => onSelectProfile(prof.id)}
                   >
-                    Přepnout
+                    {t('switchBtn')}
                   </button>
                 ) : (
-                  <span className="badge badge-accent">Aktivní</span>
+                  <span className="badge badge-accent">{t('active')}</span>
                 )}
               </div>
 
@@ -716,7 +729,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor={`profile-name-${prof.id}`}>
-                    Jméno
+                    {t('nameField')}
                   </label>
                   <input
                     id={`profile-name-${prof.id}`}
@@ -728,7 +741,7 @@ export function SettingsAndFamilyView({
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor={`profile-age-${prof.id}`}>
-                    Popisek / věk
+                    {t('ageRoleField')}
                   </label>
                   <input
                     id={`profile-age-${prof.id}`}
@@ -749,7 +762,7 @@ export function SettingsAndFamilyView({
                       style={{ padding: '6px 9px' }}
                       onClick={() => onSaveProfile({ ...prof, theme: 'minimal-light' })}
                     >
-                      <Sun size={14} /> Světlý minimalismus
+                      <Sun size={14} /> {t('lightMinimal')}
                     </button>
                     <button
                       type="button"
@@ -757,7 +770,7 @@ export function SettingsAndFamilyView({
                       style={{ padding: '6px 9px' }}
                       onClick={() => onSaveProfile({ ...prof, theme: 'minimal-dark' })}
                     >
-                      <Moon size={14} /> Tmavý minimalismus
+                      <Moon size={14} /> {t('darkMinimal')}
                     </button>
                   </div>
 
@@ -768,12 +781,12 @@ export function SettingsAndFamilyView({
                     disabled={!deletionCheck.allowed}
                     title={
                       deletionCheck.allowed
-                        ? `Odebrat profil ${prof.name}`
+                        ? `${t('removeBtn')} ${prof.name}`
                         : deletionCheck.reason
                     }
                     onClick={() => setProfileIdToDelete(prof.id)}
                   >
-                    <Trash2 size={14} /> Odebrat
+                    <Trash2 size={14} /> {t('removeBtn')}
                   </button>
                 </div>
               ) : (
@@ -781,7 +794,7 @@ export function SettingsAndFamilyView({
                   <div className="form-row-2">
                     <div className="field">
                       <label className="field-label" htmlFor={`profile-age-group-${prof.id}`}>
-                        Úroveň dětského módu
+                        {t('kidsLevelLabel')}
                       </label>
                       <select
                         id={`profile-age-group-${prof.id}`}
@@ -795,13 +808,13 @@ export function SettingsAndFamilyView({
                           })
                         }
                       >
-                        <option value="preschool">Předškolák (3–5 let)</option>
-                        <option value="school">Školák (6–10 let)</option>
+                        <option value="preschool">{t('preschoolOpt')}</option>
+                        <option value="school">{t('schoolOpt')}</option>
                       </select>
                     </div>
                     <div className="field">
                       <label className="field-label" htmlFor={`profile-target-stars-${prof.id}`}>
-                        Cíl hvězdiček za týden
+                        {t('targetStarsLabel')}
                       </label>
                       <input
                         id={`profile-target-stars-${prof.id}`}
@@ -815,7 +828,7 @@ export function SettingsAndFamilyView({
                           onSaveProfile({
                             ...prof,
                             rewardConfig: {
-                              title: prof.rewardConfig?.title ?? 'Týdenní odměna',
+                              title: prof.rewardConfig?.title ?? t('rewardLabel'),
                               rewardIcon: prof.rewardConfig?.rewardIcon ?? 'trophy',
                               targetStars: Math.max(5, Number(e.target.value)),
                             },
@@ -827,7 +840,7 @@ export function SettingsAndFamilyView({
 
                   <div className="field">
                     <label className="field-label" htmlFor={`profile-reward-title-${prof.id}`}>
-                      Týdenní odměna (zobrazí se v appce i v PDF na ledničku)
+                      {t('weeklyRewardLabel')}
                     </label>
                     <input
                       id={`profile-reward-title-${prof.id}`}
@@ -853,7 +866,7 @@ export function SettingsAndFamilyView({
                       className="btn btn-sm btn-primary"
                       onClick={() => onActivateKidLock(prof.id)}
                     >
-                      <Lock size={14} /> Zamknout tablet/mobil pro {prof.name}
+                      <Lock size={14} /> {t('lockForKid')} {prof.name}
                     </button>
 
                     <button
@@ -863,12 +876,12 @@ export function SettingsAndFamilyView({
                       disabled={!deletionCheck.allowed}
                       title={
                         deletionCheck.allowed
-                          ? `Odebrat profil ${prof.name}`
+                          ? `${t('removeBtn')} ${prof.name}`
                           : deletionCheck.reason
                       }
                       onClick={() => setProfileIdToDelete(prof.id)}
                     >
-                      <Trash2 size={14} /> Odebrat
+                      <Trash2 size={14} /> {t('removeBtn')}
                     </button>
                   </div>
                 </>
@@ -882,7 +895,7 @@ export function SettingsAndFamilyView({
             {adultProfiles.length > 0 && (
               <div className="form-grid" style={{ gap: 10 }}>
                 <h3 style={{ margin: 0, fontSize: 15, color: 'var(--ink-secondary)' }}>
-                  Dospělí ({adultProfiles.length})
+                  {t('adultsHeading')} ({adultProfiles.length})
                 </h3>
                 <div className="cards-grid-2">
                   {adultProfiles.map(renderProfileCard)}
@@ -893,7 +906,7 @@ export function SettingsAndFamilyView({
             {childProfiles.length > 0 && (
               <div className="form-grid" style={{ gap: 10 }}>
                 <h3 style={{ margin: 0, fontSize: 15, color: 'var(--ink-secondary)' }}>
-                  Děti ({childProfiles.length})
+                  {t('kidsHeading')} ({childProfiles.length})
                 </h3>
                 <div className="cards-grid-2">
                   {childProfiles.map(renderProfileCard)}
@@ -906,14 +919,14 @@ export function SettingsAndFamilyView({
             <div className="card card-pad form-grid">
               <h3 style={{ margin: 0, fontSize: 16 }}>
                 <Lock size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-                Rodičovský PIN zámek
+                {t('parentPinTitle')}
               </h3>
               <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                Když zamkneš aplikaci v dětském módu, dítě si může jen odškrtávat úkoly a sbírat hvězdičky. Pro návrat do profilu rodiče se zadá tento 4místný PIN.
+                {t('parentPinDesc')}
               </p>
               <div className="field">
                 <label className="field-label" htmlFor="parent-pin-input">
-                  4místný PIN
+                  {t('fourDigitPin')}
                 </label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
@@ -934,13 +947,13 @@ export function SettingsAndFamilyView({
                     onClick={() => {
                       if (pinDraft.length === 4) {
                         onUpdateParentPin(pinDraft);
-                        showToast('Rodičovský PIN byl aktualizován.');
+                        showToast(lang === 'en' ? 'Parent PIN updated.' : 'Rodičovský PIN byl aktualizován.');
                       } else {
-                        showToast('PIN musí mít přesně 4 číslice.');
+                        showToast(lang === 'en' ? 'PIN must have exactly 4 digits.' : 'PIN musí mít přesně 4 číslice.');
                       }
                     }}
                   >
-                    Uložit PIN
+                    {t('savePin')}
                   </button>
                 </div>
               </div>
@@ -958,7 +971,7 @@ export function SettingsAndFamilyView({
               >
                 <h3 style={{ margin: 0, fontSize: 16 }}>
                   <UserPlus size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-                  Přidat člena rodiny
+                  {t('addFamilyMember')}
                 </h3>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -970,7 +983,7 @@ export function SettingsAndFamilyView({
                       flexShrink: 0,
                       background: 'var(--item-accent-bg)',
                     }}
-                    title={`Náhled avatara (${ACCENT_LABELS[newAvatarColor]})`}
+                    title={accentLabel(newAvatarColor)}
                   >
                     <ProfileAvatar
                       icon={newAvatarIcon}
@@ -981,7 +994,7 @@ export function SettingsAndFamilyView({
                   <div
                     className="color-swatch-row"
                     role="group"
-                    aria-label="Barva podbarvení profilu"
+                    aria-label={t('colorLabel')}
                     style={{ gap: 5, flexWrap: 'nowrap' }}
                   >
                     {ACCENTS.map((c) => (
@@ -990,8 +1003,8 @@ export function SettingsAndFamilyView({
                         type="button"
                         className={`color-swatch accent-${c} ${newAvatarColor === c ? 'active' : ''}`}
                         style={{ width: 22, height: 22 }}
-                        title={ACCENT_LABELS[c]}
-                        aria-label={`Barva ${ACCENT_LABELS[c]}`}
+                        title={accentLabel(c)}
+                        aria-label={accentLabel(c)}
                         aria-pressed={newAvatarColor === c}
                         onClick={() => {
                           setNewAvatarColor(c);
@@ -1006,7 +1019,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="new-profile-name">
-                    Jméno
+                    {t('nameField')}
                   </label>
                   <input
                     id="new-profile-name"
@@ -1014,13 +1027,13 @@ export function SettingsAndFamilyView({
                     className="input"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Jméno (např. Eliška)"
+                    placeholder={lang === 'en' ? 'Name (e.g. Ella)' : 'Jméno (např. Eliška)'}
                     required
                   />
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="new-profile-age">
-                    Věk / role
+                    {t('ageRoleField')}
                   </label>
                   <input
                     id="new-profile-age"
@@ -1028,7 +1041,7 @@ export function SettingsAndFamilyView({
                     className="input"
                     value={newAge}
                     onChange={(e) => setNewAge(e.target.value)}
-                    placeholder="Věk / role (např. 6 let)"
+                    placeholder={lang === 'en' ? 'Age / role (e.g. 6 yrs)' : 'Věk / role (např. 6 let)'}
                   />
                 </div>
               </div>
@@ -1036,7 +1049,7 @@ export function SettingsAndFamilyView({
               <div className="form-row-2">
                 <div className="field">
                   <label className="field-label" htmlFor="new-profile-mode">
-                    Typ profilu
+                    {t('profileType')}
                   </label>
                   <select
                     id="new-profile-mode"
@@ -1053,14 +1066,14 @@ export function SettingsAndFamilyView({
                       }
                     }}
                   >
-                    <option value="child">Dětský mód (⭐)</option>
-                    <option value="adult">Dospělý mód</option>
+                    <option value="child">{t('childModeOpt')}</option>
+                    <option value="adult">{t('adultModeOpt')}</option>
                   </select>
                 </div>
                 {newMode === 'child' && (
                   <div className="field">
                     <label className="field-label" htmlFor="new-profile-age-group">
-                      Úroveň dětského módu
+                      {t('kidsLevelLabel')}
                     </label>
                     <select
                       id="new-profile-age-group"
@@ -1069,8 +1082,8 @@ export function SettingsAndFamilyView({
                       value={newAgeGroup}
                       onChange={(e) => setNewAgeGroup(e.target.value as ChildAgeGroup)}
                     >
-                      <option value="preschool">Předškolák (3–5 let)</option>
-                      <option value="school">Školák (6–10 let)</option>
+                      <option value="preschool">{t('preschoolOpt')}</option>
+                      <option value="school">{t('schoolOpt')}</option>
                     </select>
                   </div>
                 )}
@@ -1088,7 +1101,7 @@ export function SettingsAndFamilyView({
                       style={{ padding: '3px 8px', fontSize: 12 }}
                       onClick={() => setNewAvatarMode('emoji')}
                     >
-                      Emotikony
+                      {t('emojisTab')}
                     </button>
                     <button
                       type="button"
@@ -1096,7 +1109,7 @@ export function SettingsAndFamilyView({
                       style={{ padding: '3px 8px', fontSize: 12 }}
                       onClick={() => setNewAvatarMode('icon')}
                     >
-                      Ikonky
+                      {t('iconsTab')}
                     </button>
                   </div>
                 </div>
@@ -1105,7 +1118,7 @@ export function SettingsAndFamilyView({
                   <div
                     className="icon-picker-grid"
                     role="group"
-                    aria-label="Výběr emotikony avatara"
+                    aria-label="Avatar emoji"
                     style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))', gap: 5 }}
                   >
                     {PROFILE_EMOJIS.map((emoji) => (
@@ -1129,7 +1142,7 @@ export function SettingsAndFamilyView({
                   <div
                     className="icon-picker-grid"
                     role="group"
-                    aria-label="Výběr ikonky avatara"
+                    aria-label="Avatar icon"
                     style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))', gap: 5 }}
                   >
                     {ALL_ICON_KEYS.map((k) => (
@@ -1138,8 +1151,8 @@ export function SettingsAndFamilyView({
                         type="button"
                         className={`icon-pick-btn ${newAvatarIcon === k ? 'active' : ''}`}
                         style={{ height: 36 }}
-                        title={ICON_LABELS[k]}
-                        aria-label={`Ikonka ${ICON_LABELS[k]}`}
+                        title={iconLabel(k)}
+                        aria-label={iconLabel(k)}
                         aria-pressed={newAvatarIcon === k}
                         onClick={() => {
                           setNewAvatarIcon(k);
@@ -1154,7 +1167,7 @@ export function SettingsAndFamilyView({
               </div>
 
               <button type="submit" className="btn btn-primary">
-                <Plus size={15} /> Vytvořit profil
+                <Plus size={15} /> {t('createProfile')}
               </button>
             </form>
           </div>
@@ -1168,47 +1181,47 @@ export function SettingsAndFamilyView({
           <div className="cards-grid-3">
             <div className="card card-pad">
               <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
-                TÝDENNÍ RYTMUS (ŠETRNÁ SÉRIE)
+                {t('statsRhythm')}
               </div>
               <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>
-                {activeDaysLast7} / 7 dnů
+                {activeDaysLast7} / 7 {lang === 'en' ? 'days' : 'dnů'}
               </div>
               <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                Jeden volný den ti sérii nezničí — důležitá je pohoda a pravidelnost.
+                {t('statsRhythmDesc')}
               </div>
             </div>
 
             <div className="card card-pad">
               <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
-                SPLNĚNÉ BLOKY CELKEM
+                {t('statsCompletedTotal')}
               </div>
               <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{totalDoneCount}</div>
               <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                Profil: {activeProfile.name}
+                {t('activeProfileLabel')}: {activeProfile.name}
               </div>
             </div>
 
             <div className="card card-pad">
               <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', fontWeight: 700 }}>
-                ZAZNAMENANÝ ČAS PRÁCE & UČENÍ
+                {t('statsLoggedTime')}
               </div>
               <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }} className="mono">
                 {formatDuration(totalLoggedMinutes)}
               </div>
               <div style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-                Součet všech dokončených bloků
+                {t('statsLoggedDesc')}
               </div>
             </div>
           </div>
 
           <div className="card card-pad">
             <h2 style={{ margin: '0 0 6px', fontSize: 17 }}>
-              Mozaika pravidelnosti (posledních 28 dnů)
+              {t('statsHeatmapTitle')}
             </h2>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--ink-secondary)' }}>
-              Tmavší zelená = více splněných bloků v daný den.
+              {t('statsHeatmapDesc')}
             </p>
-            <div className="heatmap-grid" aria-label="Heatmapa splněných dnů">
+            <div className="heatmap-grid" aria-label={t('statsHeatmapTitle')}>
               {last28Days.map((dateISO) => {
                 const count = profileItems.filter(
                   (i) => i.date === dateISO && i.status === 'done'
@@ -1218,7 +1231,7 @@ export function SettingsAndFamilyView({
                   <div
                     key={dateISO}
                     className={`heatmap-cell ${lvl}`}
-                    title={`${dateISO}: ${count} splněných bloků`}
+                    title={`${dateISO}: ${count}`}
                   />
                 );
               })}
@@ -1227,125 +1240,256 @@ export function SettingsAndFamilyView({
         </div>
       )}
 
-      {/* ==================== 4. CLOUD (FIREBASE) & HODINKY ==================== */}
+      {/* ==================== 4. CLOUD (FIREBASE), AI PLÁNOVAČ & HODINKY ==================== */}
       {subTab === 'sync' && (
-        <div className="cards-grid-2">
-          <div className="card card-pad form-grid">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Cloud size={22} />
-              <h2 style={{ margin: 0, fontSize: 17 }}>
-                Firebase Auth (Google) & Firestore Sync
-              </h2>
-            </div>
-
-            <div className="sync-chip" style={{ alignSelf: 'flex-start' }}>
-              <span
-                className={`sync-dot ${
-                  syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
-                }`}
-              />
-              {syncStatus === 'synced' && 'Synchronizováno s Cloud Firestore'}
-              {syncStatus === 'syncing' && 'Synchronizuji…'}
-              {syncStatus === 'offline' && 'Offline režim (změny se odešlou po připojení)'}
-              {syncStatus === 'local' && 'Lokální režim (uloženo v prohlížeči)'}
-              {syncStatus === 'error' && `Chyba: ${syncError || 'nelze synchronizovat'}`}
-            </div>
-
-            {isFirebaseConfigured ? (
-              user ? (
-                <div className="form-grid" style={{ gap: 10 }}>
-                  <p style={{ margin: 0, fontSize: 14 }}>
-                    Přihlášen jako <strong>{user.displayName || user.email}</strong>. Rozvrh se automaticky synchronizuje mezi mobilem a notebookem v reálném čase.
-                  </p>
-                  <button type="button" className="btn" onClick={onSignOut}>
-                    <LogOut size={15} /> Odhlásit se
-                  </button>
-                </div>
-              ) : (
-                <div className="form-grid" style={{ gap: 10 }}>
-                  <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-secondary)' }}>
-                    Přihlas se Google účtem pro okamžitou synchronizaci mezi Android telefonem a notebookem.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() =>
-                      onSignIn().catch((e) =>
-                        showToast(e instanceof Error ? e.message : 'Přihlášení se nezdařilo.')
-                      )
-                    }
-                  >
-                    <LogIn size={16} /> Přihlásit se přes Google
-                  </button>
-                </div>
-              )
-            ) : (
-              <div className="bookmark-box">
-                <strong>Aplikace je 100% připravena na tvůj Firebase projekt:</strong>
-                <p style={{ margin: '6px 0 0' }}>
-                  Aktuálně běží v lokálním offline režimu. Pro zapnutí Google přihlášení a Firestore synchronizace zkopíruj <code>.env.example</code> do <code>.env</code> a doplň webovou konfiguraci ze svého projektu ve Firebase Console (podrobný návod je v <code>README.md</code>).
-                </p>
+        <div className="form-grid" style={{ gap: 18 }}>
+          {/* KARTA NASTAVENÍ AI PLÁNOVAČE (GEMINI HELIUM & HLAS) */}
+          <div className="card card-pad form-grid" id="card-ai-settings">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Sparkles size={22} style={{ color: 'var(--brand)' }} />
+                <h2 style={{ margin: 0, fontSize: 17 }}>{t('aiSettingsTitle')}</h2>
               </div>
-            )}
-
-            <div style={{ paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
-              <button
-                type="button"
-                className="btn btn-sm btn-danger"
-                onClick={() => {
-                  onResetDemoData();
-                  showToast('Ukázková rodinná data byla obnovena.');
-                }}
-              >
-                <RotateCcw size={14} /> Obnovit výchozí ukázková data
-              </button>
-            </div>
-          </div>
-
-          <div className="card card-pad form-grid">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Watch size={22} />
-              <h2 style={{ margin: 0, fontSize: 17 }}>
-                Android notifikace & chytré hodinky
-              </h2>
+              <div className="sync-chip">
+                <span className={`sync-dot ${aiReady ? '' : 'local'}`} />
+                <span>
+                  {aiReady
+                    ? aiSettings.connectionMode === 'proxy'
+                      ? t('aiProxyConfigured')
+                      : t('aiByokConfigured')
+                    : t('aiNotConfigured')}
+                </span>
+              </div>
             </div>
 
             <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-              Běžné chytré hodinky spárované s Androidem spolehlivě zrcadlí systémové notifikace telefonu (s vibrací, názvem bloku i doporučenou délkou). Export <code>.ics</code> navíc propíše týdenní bloky do kalendáře v mobilu i hodinkách.
+              {t('aiSettingsDesc')}
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="form-row-2">
+              <div className="field">
+                <label className="field-label" htmlFor="ai-connection-mode">
+                  {t('aiModeLabel')}
+                </label>
+                <select
+                  id="ai-connection-mode"
+                  className="select"
+                  value={aiModeDraft}
+                  onChange={(e) => setAiModeDraft(e.target.value as AiConnectionMode)}
+                >
+                  <option value="proxy">{t('aiModeProxy')}</option>
+                  <option value="byok">{t('aiModeByok')}</option>
+                </select>
+              </div>
+
+              <div className="field">
+                <label className="field-label" htmlFor="ai-default-thinking">
+                  {t('aiDefaultThinking')}
+                </label>
+                <select
+                  id="ai-default-thinking"
+                  className="select"
+                  value={aiSettings.defaultThinkingLevel}
+                  onChange={(e) =>
+                    onUpdateAiSettings({
+                      defaultThinkingLevel: e.target.value as ThinkingLevel,
+                    })
+                  }
+                >
+                  <option value="low">{t('plannerThinkingLow')}</option>
+                  <option value="medium">{t('plannerThinkingMedium')}</option>
+                </select>
+              </div>
+            </div>
+
+            {aiModeDraft === 'proxy' ? (
+              <div className="field">
+                <label className="field-label" htmlFor="ai-proxy-url">
+                  {t('aiProxyUrlLabel')}
+                </label>
+                <input
+                  id="ai-proxy-url"
+                  type="url"
+                  className="input"
+                  value={aiProxyDraft}
+                  onChange={(e) => setAiProxyDraft(e.target.value)}
+                  placeholder="/api/ai nebo https://europe-west3-tvuj-projekt.cloudfunctions.net/aiPlannerProxy"
+                />
+              </div>
+            ) : (
+              <div className="field">
+                <label className="field-label" htmlFor="ai-byok-key">
+                  <KeyRound size={13} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />
+                  {t('aiByokKeyLabel')}
+                </label>
+                <input
+                  id="ai-byok-key"
+                  type="password"
+                  autoComplete="off"
+                  className="input mono"
+                  value={aiKeyDraft}
+                  onChange={(e) => setAiKeyDraft(e.target.value)}
+                  placeholder="AIza..."
+                />
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  {t('aiByokWarning')}
+                </span>
+              </div>
+            )}
+
+            <div className="field">
+              <label className="field-label" htmlFor="ai-tts-engine">
+                {t('aiTtsEngineLabel')}
+              </label>
+              <select
+                id="ai-tts-engine"
+                className="select"
+                value={aiSettings.ttsEngine}
+                onChange={(e) =>
+                  onUpdateAiSettings({ ttsEngine: e.target.value as TtsEngine })
+                }
+              >
+                <option value="browser">{t('aiTtsBrowser')}</option>
+                <option value="gemini">{t('aiTtsGemini')}</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={handleEnableNotifications}
+                id="btn-save-ai-settings"
+                onClick={() => {
+                  onUpdateAiSettings({
+                    connectionMode: aiModeDraft,
+                    proxyUrl: aiProxyDraft.trim(),
+                    byokApiKey: aiKeyDraft.trim(),
+                  });
+                  showToast(t('aiSettingsSaved'));
+                }}
               >
-                <Bell size={16} />
-                {notifPerm === 'granted'
-                  ? 'Odeslat testovací notifikaci na telefon / hodinky'
-                  : 'Povolit připomínky (Android + hodinky)'}
+                {t('aiSaveKey')}
               </button>
 
-              <button
-                type="button"
-                className="btn"
-                onClick={handleExportICS}
-                id="btn-export-ics"
-              >
-                <Calendar size={16} />
-                <Download size={15} />
-                Stáhnout aktuální týden do kalendáře (.ics)
-              </button>
+              {aiSettings.byokApiKey && (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => {
+                    setAiKeyDraft('');
+                    onUpdateAiSettings({ byokApiKey: '' });
+                    showToast(t('aiSettingsSaved'));
+                  }}
+                >
+                  <Trash2 size={14} /> {t('aiClearKey')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="cards-grid-2">
+            <div className="card card-pad form-grid">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Cloud size={22} />
+                <h2 style={{ margin: 0, fontSize: 17 }}>
+                  Firebase Auth (Google) & Firestore Sync
+                </h2>
+              </div>
+
+              <div className="sync-chip" style={{ alignSelf: 'flex-start' }}>
+                <span
+                  className={`sync-dot ${
+                    syncStatus === 'local' ? 'local' : syncStatus === 'error' ? 'error' : ''
+                  }`}
+                />
+                {syncStatus === 'synced' && t('syncSynced')}
+                {syncStatus === 'syncing' && t('syncSyncing')}
+                {syncStatus === 'offline' && t('syncOffline')}
+                {syncStatus === 'local' && t('syncLocal')}
+                {syncStatus === 'error' && `${t('syncErrorPrefix')} ${syncError || ''}`}
+              </div>
+
+              {isFirebaseConfigured ? (
+                user ? (
+                  <div className="form-grid" style={{ gap: 10 }}>
+                    <p style={{ margin: 0, fontSize: 14 }}>
+                      {t('signedInAs')} <strong>{user.displayName || user.email}</strong>.{' '}
+                      {t('syncRealtimeDesc')}
+                    </p>
+                    <button type="button" className="btn" onClick={onSignOut}>
+                      <LogOut size={15} /> {t('signOut')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="form-grid" style={{ gap: 10 }}>
+                    <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-secondary)' }}>
+                      {t('signInSyncDesc')}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        onSignIn().catch((e) =>
+                          showToast(e instanceof Error ? e.message : 'Sign-in failed.')
+                        )
+                      }
+                    >
+                      <LogIn size={16} /> {t('signInGoogle')}
+                    </button>
+                  </div>
+                )
+              ) : (
+                <div className="bookmark-box">
+                  <strong>{t('firebaseReadyTitle')}</strong>
+                  <p style={{ margin: '6px 0 0' }}>{t('firebaseReadyDesc')}</p>
+                </div>
+              )}
+
+              <div style={{ paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-danger"
+                  onClick={() => {
+                    onResetDemoData();
+                    showToast(t('demoDataRestored'));
+                  }}
+                >
+                  <RotateCcw size={14} /> {t('resetDemoData')}
+                </button>
+              </div>
             </div>
 
-            <div className="bookmark-box" style={{ fontSize: 12.5 }}>
-              <strong>Tip pro Android + chytré hodinky:</strong>
-              <br />
-              1. Přidej si aplikaci na plochu v Chrome (<em>Menu → Přidat na plochu</em>).
-              <br />
-              2. V aplikaci tvých hodinek povol zrcadlení oznámení pro <em>Chrome / Živý Rozvrh</em>.
-              <br />
-              3. Do bloků v rozvrhu piš doporučený čas (např. <code>cca 19:30</code>) — notifikace se ti ozve na zápěstí a po kliknutí na mobilu rovnou otevře Duolingo / Databricks.
+            <div className="card card-pad form-grid">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Watch size={22} />
+                <h2 style={{ margin: 0, fontSize: 17 }}>{t('androidWatchTitle')}</h2>
+              </div>
+
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+                {t('androidWatchDesc')}
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleEnableNotifications}
+                >
+                  <Bell size={16} />
+                  {notifPerm === 'granted' ? t('sendTestNotif') : t('enableReminders')}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={handleExportICS}
+                  id="btn-export-ics"
+                >
+                  <Calendar size={16} />
+                  <Download size={15} />
+                  {t('downloadIcs')}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1368,14 +1512,14 @@ export function SettingsAndFamilyView({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Trash2 size={18} style={{ color: 'var(--accent-coral)' }} />
                 <h2 id="delete-profile-title" className="modal-title">
-                  Odebrat profil „{pendingDeleteProfile.name}“?
+                  {t('deleteProfileTitle')} „{pendingDeleteProfile.name}“?
                 </h2>
               </div>
               <button
                 type="button"
                 className="btn btn-ghost btn-icon"
                 onClick={() => setProfileIdToDelete(null)}
-                aria-label="Zavřít"
+                aria-label={t('close')}
               >
                 <X size={18} />
               </button>
@@ -1383,7 +1527,7 @@ export function SettingsAndFamilyView({
 
             <div className="form-grid" style={{ gap: 12 }}>
               <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)' }}>
-                Spolu s profilem se trvale smažou i všechna jeho navázaná data:
+                {t('deleteProfileDesc')}
               </p>
 
               <div
@@ -1398,31 +1542,31 @@ export function SettingsAndFamilyView({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Položky v rozvrhu</span>
+                  <span>{t('deleteProfileSchedule')}</span>
                   <strong>{pendingDeleteSummary.scheduleItems}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Položky v týdenní šabloně</span>
+                  <span>{t('deleteProfileTemplates')}</span>
                   <strong>{pendingDeleteSummary.weeklyTemplates}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Položky v šuplíku</span>
+                  <span>{t('deleteProfileInbox')}</span>
                   <strong>{pendingDeleteSummary.inboxItems}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Projekty</span>
+                  <span>{t('deleteProfileProjects')}</span>
                   <strong>{pendingDeleteSummary.projects}</strong>
                 </div>
               </div>
 
               {pendingDeleteProfile.id === activeProfile.id && (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)' }}>
-                  Protože jde o právě aktivní profil, aplikace se automaticky přepne na jiný dospělý profil.
+                  {t('deleteProfileActiveNote')}
                 </p>
               )}
 
               <p style={{ margin: 0, fontSize: 12.5, color: 'var(--accent-coral)', fontWeight: 600 }}>
-                Tato akce je nevratná.
+                {t('irreversibleWarning')}
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
@@ -1431,7 +1575,7 @@ export function SettingsAndFamilyView({
                   className="btn"
                   onClick={() => setProfileIdToDelete(null)}
                 >
-                  Zrušit
+                  {t('cancel')}
                 </button>
                 <button
                   type="button"
@@ -1440,10 +1584,12 @@ export function SettingsAndFamilyView({
                     const name = pendingDeleteProfile.name;
                     onDeleteProfile(pendingDeleteProfile.id);
                     setProfileIdToDelete(null);
-                    showToast(`Profil „${name}“ byl odebrán.`);
+                    showToast(
+                      lang === 'en' ? `Profile "${name}" removed.` : `Profil „${name}“ byl odebrán.`
+                    );
                   }}
                 >
-                  <Trash2 size={15} /> Odebrat profil
+                  <Trash2 size={15} /> {t('removeProfileBtn')}
                 </button>
               </div>
             </div>

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   FolderKanban,
+  Globe,
   Inbox,
   Lock,
   LogIn,
+  Mic,
   Moon,
   Plus,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   Unlock,
 } from 'lucide-react';
@@ -20,6 +23,7 @@ import type {
   WeeklyTemplateItem,
 } from './types/models';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
+import { useAiPlannerStore } from './store/useAiPlannerStore';
 import {
   completeLearningSession,
   deleteProfile,
@@ -41,6 +45,7 @@ import {
   parseSuggestedTime,
 } from './utils/dates';
 import { sendScheduleNotification } from './utils/notifications';
+import { useI18n } from './i18n/I18nContext';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { ScheduleView } from './components/ScheduleView';
 import { ScheduleItemModal } from './components/ScheduleItemModal';
@@ -49,6 +54,7 @@ import { FocusTimerModal } from './components/FocusTimerModal';
 import { InboxView } from './components/InboxView';
 import { ProjectsView } from './components/ProjectsView';
 import { SettingsAndFamilyView, type SettingsSubTab } from './components/SettingsAndFamilyView';
+import { AiPlannerView } from './components/AiPlannerView';
 import {
   PrintPdfModal,
   PrintSheetContent,
@@ -57,6 +63,7 @@ import {
 import { PinLockModal } from './components/PinLockModal';
 
 export default function App() {
+  const { t, lang, setLang } = useI18n();
   const {
     state,
     activeProfile,
@@ -70,11 +77,14 @@ export default function App() {
     resetDemoData,
   } = useWorkspaceStore();
 
+  const aiStore = useAiPlannerStore(user);
+
   const todayISO = getTodayISO();
   const [activeTab, setActiveTab] = useState<AppTab>('schedule');
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('template');
   const [authToast, setAuthToast] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(todayISO);
+  const [autoStartDictation, setAutoStartDictation] = useState(false);
 
   // Modály
   const [itemModal, setItemModal] = useState<{
@@ -386,26 +396,36 @@ export default function App() {
     : null;
 
   const isKids = activeProfile.mode === 'child';
+  const pendingAiCount = useMemo(
+    () => aiStore.activeSession.proposals.filter((p) => p.status === 'pending').length,
+    [aiStore.activeSession.proposals]
+  );
+
+  const openQuickAiMic = () => {
+    if (state.kidLockActive) return;
+    setAutoStartDictation(true);
+    setActiveTab('planner');
+  };
 
   return (
     <>
       <div className="app-shell">
         {/* ==================== DESKTOP SIDEBAR ==================== */}
-        <aside className="sidebar" aria-label="Hlavní navigace">
+        <aside className="sidebar" aria-label={t('navigation')}>
           <div className="brand-lockup">
             <img
               src={`${import.meta.env.BASE_URL}pwa-icon.svg`}
-              alt="Živý Rozvrh"
+              alt={t('brandTitle')}
               className="brand-mark"
             />
             <div>
-              <p className="brand-title">Živý Rozvrh</p>
-              <p className="brand-sub">Rodinný PWA plánovač</p>
+              <p className="brand-title">{t('brandTitle')}</p>
+              <p className="brand-sub">{t('brandSub')}</p>
             </div>
           </div>
 
           <div className="profile-switcher">
-            <p className="section-micro-label">Rodinné profily</p>
+            <p className="section-micro-label">{t('familyProfiles')}</p>
             {state.profiles.map((prof) => {
               const isActive = prof.id === activeProfile.id;
               return (
@@ -425,7 +445,7 @@ export default function App() {
                   <span className="profile-meta">
                     <span className="profile-name">{prof.name}</span>
                     <span className="profile-age">
-                      {prof.ageLabel || (prof.mode === 'adult' ? 'Dospělý' : 'Dítě')}
+                      {prof.ageLabel || (prof.mode === 'adult' ? t('adult') : t('child'))}
                     </span>
                   </span>
                   {state.kidLockActive && !isActive && <Lock size={13} />}
@@ -435,8 +455,8 @@ export default function App() {
           </div>
 
           {!state.kidLockActive ? (
-            <nav className="nav-list" aria-label="Sekce aplikace">
-              <p className="section-micro-label">Navigace</p>
+            <nav className="nav-list" aria-label={t('navigation')}>
+              <p className="section-micro-label">{t('navigation')}</p>
               <button
                 type="button"
                 className={`nav-item-btn ${activeTab === 'schedule' ? 'active' : ''}`}
@@ -444,7 +464,18 @@ export default function App() {
                 id="nav-schedule"
               >
                 <CalendarDays size={18} />
-                <span>Rozvrh</span>
+                <span>{t('navSchedule')}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`nav-item-btn ${activeTab === 'planner' ? 'active' : ''}`}
+                onClick={() => setActiveTab('planner')}
+                id="nav-planner"
+              >
+                <Sparkles size={18} />
+                <span>{t('navPlanner')}</span>
+                {pendingAiCount > 0 && <span className="nav-badge">{pendingAiCount}</span>}
               </button>
 
               {!isKids && (
@@ -456,7 +487,7 @@ export default function App() {
                     id="nav-inbox"
                   >
                     <Inbox size={18} />
-                    <span>Šuplík</span>
+                    <span>{t('navInbox')}</span>
                     {activeInboxCount > 0 && <span className="nav-badge">{activeInboxCount}</span>}
                   </button>
 
@@ -467,7 +498,7 @@ export default function App() {
                     id="nav-projects"
                   >
                     <FolderKanban size={18} />
-                    <span>Projekty & Učení</span>
+                    <span>{t('navProjects')}</span>
                     {dueReviewsCount > 0 && <span className="nav-badge">{dueReviewsCount}</span>}
                   </button>
                 </>
@@ -483,22 +514,20 @@ export default function App() {
                 id="nav-settings"
               >
                 <SlidersHorizontal size={18} />
-                <span>Šablona, PDF & Rodina</span>
+                <span>{t('navSettings')}</span>
               </button>
             </nav>
           ) : (
             <div className="bookmark-box" style={{ fontSize: 13 }}>
-              <strong>Dětský zámek je zapnutý</strong>
-              <p style={{ margin: '6px 0 10px' }}>
-                Pro přepnutí na jiný profil nebo úpravy zadej rodičovský PIN.
-              </p>
+              <strong>{t('kidLockTitle')}</strong>
+              <p style={{ margin: '6px 0 10px' }}>{t('kidLockDesc')}</p>
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
                 style={{ width: '100%' }}
                 onClick={() => setPinModalOpen(true)}
               >
-                <Unlock size={14} /> Odemknout (PIN)
+                <Unlock size={14} /> {t('unlockPin')}
               </button>
             </div>
           )}
@@ -512,8 +541,8 @@ export default function App() {
                 id="btn-account-sidebar"
                 title={
                   activeProfile.id !== primaryAdultProfile.id
-                    ? `Přepnout na profil ${primaryAdultProfile.name}`
-                    : 'Nastavení Google účtu a synchronizace'
+                    ? `${t('switchToProfile')} ${primaryAdultProfile.name}`
+                    : t('googleAccountSettings')
                 }
               >
                 {user.photoURL ? (
@@ -530,10 +559,10 @@ export default function App() {
                   <span className="profile-name">{userDisplayName}</span>
                   <span className="profile-age">
                     {activeProfile.id !== primaryAdultProfile.id
-                      ? `Přepnout na ${primaryAdultProfile.name}`
+                      ? `${t('switchToShort')} ${primaryAdultProfile.name}`
                       : syncStatus === 'synced'
-                        ? 'Synchronizováno · účet'
-                        : 'Google účet'}
+                        ? t('syncedAccount')
+                        : t('googleAccount')}
                   </span>
                 </span>
                 <span
@@ -549,9 +578,34 @@ export default function App() {
                 onClick={handleAccountButtonClick}
                 id="btn-account-sidebar"
               >
-                <LogIn size={14} /> Přihlásit přes Google
+                <LogIn size={14} /> {t('signInGoogle')}
               </button>
             )}
+
+            {/* Globální přepínač jazyka CZ / EN */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--ink-secondary)' }}>
+                <Globe size={13} /> {t('languageLabel')}
+              </span>
+              <div className="lang-toggle-row" role="group" aria-label={t('languageLabel')}>
+                <button
+                  type="button"
+                  id="btn-lang-cs"
+                  className={`lang-toggle-btn ${lang === 'cs' ? 'active' : ''}`}
+                  onClick={() => setLang('cs')}
+                >
+                  CZ
+                </button>
+                <button
+                  type="button"
+                  id="btn-lang-en"
+                  className={`lang-toggle-btn ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => setLang('en')}
+                >
+                  EN
+                </button>
+              </div>
+            </div>
 
             {!isKids && (
               <button
@@ -572,11 +626,11 @@ export default function App() {
               >
                 {activeProfile.theme === 'minimal-dark' ? (
                   <>
-                    <Sun size={14} /> Světlý režim
+                    <Sun size={14} /> {t('lightMode')}
                   </>
                 ) : (
                   <>
-                    <Moon size={14} /> Tmavý režim
+                    <Moon size={14} /> {t('darkMode')}
                   </>
                 )}
               </button>
@@ -590,7 +644,7 @@ export default function App() {
                   }`}
                 />
                 <span>
-                  {syncStatus === 'offline' ? 'Offline režim' : 'Lokální PWA režim'}
+                  {syncStatus === 'offline' ? t('offlineMode') : t('localPwaMode')}
                 </span>
               </div>
             )}
@@ -601,7 +655,7 @@ export default function App() {
         <div className="main-column">
           {/* MOBILE TOP BAR */}
           <header className="mobile-topbar">
-            <div className="mobile-profile-strip" aria-label="Přepínač profilů">
+            <div className="mobile-profile-strip" aria-label={t('familyProfiles')}>
               {state.profiles.map((prof) => {
                 const isActive = prof.id === activeProfile.id;
                 return (
@@ -624,7 +678,7 @@ export default function App() {
                   type="button"
                   className="btn btn-sm btn-primary"
                   onClick={() => setPinModalOpen(true)}
-                  aria-label="Odemknout rodičovským PINem"
+                  aria-label={t('unlockPin')}
                 >
                   <Unlock size={14} /> PIN
                 </button>
@@ -632,20 +686,31 @@ export default function App() {
                 <>
                   <button
                     type="button"
+                    className="btn btn-sm btn-ghost"
+                    style={{ padding: '4px 7px', fontSize: 11.5, fontWeight: 800 }}
+                    onClick={() => setLang(lang === 'cs' ? 'en' : 'cs')}
+                    aria-label={t('languageLabel')}
+                    id="btn-lang-mobile"
+                  >
+                    {lang === 'cs' ? 'EN' : 'CZ'}
+                  </button>
+
+                  <button
+                    type="button"
                     className={`mobile-account-btn ${user ? 'signed-in' : ''}`}
                     onClick={handleAccountButtonClick}
                     id="btn-account-mobile"
                     aria-label={
                       user
-                        ? `Přepnout na profil ${primaryAdultProfile.name}`
-                        : 'Přihlásit se přes Google'
+                        ? `${t('switchToProfile')} ${primaryAdultProfile.name}`
+                        : t('signInGoogle')
                     }
                     title={
                       user
                         ? activeProfile.id !== primaryAdultProfile.id
-                          ? `Přepnout na ${primaryAdultProfile.name}`
+                          ? `${t('switchToShort')} ${primaryAdultProfile.name}`
                           : userDisplayName
-                        : 'Přihlásit se přes Google'
+                        : t('signInGoogle')
                     }
                   >
                     {user ? (
@@ -665,7 +730,7 @@ export default function App() {
                     ) : (
                       <>
                         <LogIn size={14} />
-                        <span>Účet</span>
+                        <span>{t('accountShort')}</span>
                       </>
                     )}
                   </button>
@@ -686,7 +751,7 @@ export default function App() {
                           })
                         )
                       }
-                      aria-label="Přepnout světlý/tmavý režim"
+                      aria-label={t('darkMode')}
                     >
                       {activeProfile.theme === 'minimal-dark' ? (
                         <Sun size={17} />
@@ -746,6 +811,46 @@ export default function App() {
                     )
                   )
                 }
+              />
+            )}
+
+            {effectiveTab === 'planner' && !state.kidLockActive && (
+              <AiPlannerView
+                state={state}
+                activeProfile={activeProfile}
+                aiSettings={aiStore.aiSettings}
+                sessions={aiStore.sessions}
+                activeSession={aiStore.activeSession}
+                quota={aiStore.quota}
+                lastUndoSnapshot={aiStore.lastUndoSnapshot}
+                autoStartDictation={autoStartDictation}
+                onAutoStartConsumed={() => setAutoStartDictation(false)}
+                onUpdateAiSettings={aiStore.updateAiSettings}
+                onCreateNewSession={aiStore.createNewSession}
+                onSelectSession={aiStore.selectSession}
+                onDeleteSession={aiStore.deleteSession}
+                onAppendTurn={aiStore.appendTurn}
+                onUpdateProposal={aiStore.updateProposal}
+                onMarkProposalsStatus={aiStore.markProposalsStatus}
+                onClearPendingProposals={aiStore.clearPendingProposals}
+                onSetQuota={aiStore.setQuota}
+                onApplyWorkspaceState={(nextState, stateBefore, appliedCount) => {
+                  aiStore.recordUndoSnapshot(stateBefore, appliedCount);
+                  updateState(() => nextState);
+                }}
+                onUndoLastApply={() => {
+                  if (!aiStore.lastUndoSnapshot) return;
+                  const restored = aiStore.lastUndoSnapshot.stateBefore;
+                  updateState(() => ({
+                    ...restored,
+                    updatedAt: new Date().toISOString(),
+                  }));
+                  aiStore.clearUndoSnapshot();
+                }}
+                onOpenAiSettings={() => {
+                  setSettingsSubTab('sync');
+                  setActiveTab('settings');
+                }}
               />
             )}
 
@@ -809,6 +914,8 @@ export default function App() {
                 isFirebaseConfigured={isFirebaseConfigured}
                 syncStatus={syncStatus}
                 syncError={syncError}
+                aiSettings={aiStore.aiSettings}
+                onUpdateAiSettings={aiStore.updateAiSettings}
                 onSignIn={signInWithGoogle}
                 onSignOut={signOutUser}
                 onSelectProfile={(id) =>
@@ -846,8 +953,8 @@ export default function App() {
                 onToggleTemplateItem={(id) =>
                   updateState((prev) => ({
                     ...prev,
-                    weeklyTemplates: prev.weeklyTemplates.map((t) =>
-                      t.id === id ? { ...t, active: !t.active } : t
+                    weeklyTemplates: prev.weeklyTemplates.map((tItem) =>
+                      tItem.id === id ? { ...tItem, active: !tItem.active } : tItem
                     ),
                     updatedAt: new Date().toISOString(),
                   }))
@@ -855,7 +962,7 @@ export default function App() {
                 onDeleteTemplateItem={(id) =>
                   updateState((prev) => ({
                     ...prev,
-                    weeklyTemplates: prev.weeklyTemplates.filter((t) => t.id !== id),
+                    weeklyTemplates: prev.weeklyTemplates.filter((tItem) => tItem.id !== id),
                     updatedAt: new Date().toISOString(),
                   }))
                 }
@@ -878,11 +985,26 @@ export default function App() {
           </main>
         </div>
 
-        {/* MOBILE FLOATING QUICK ADD */}
-        {!state.kidLockActive && activeTab === 'schedule' && (
+        {/* RYCHLÉ PLOVOUCÍ TLAČÍTKO MIKROFONU AI Z ROZVRHU */}
+        {!state.kidLockActive && effectiveTab === 'schedule' && (
           <button
             type="button"
-            className="fab-mobile"
+            className="fab-ai-mic no-print"
+            onClick={openQuickAiMic}
+            aria-label={t('quickAiMicLabel')}
+            title={t('quickAiMicLabel')}
+            id="btn-fab-ai-mic"
+          >
+            <Mic size={19} />
+            <span>{t('navPlanner')}</span>
+          </button>
+        )}
+
+        {/* MOBILE FLOATING QUICK ADD */}
+        {!state.kidLockActive && effectiveTab === 'schedule' && (
+          <button
+            type="button"
+            className="fab-mobile no-print"
             onClick={() =>
               setItemModal({
                 open: true,
@@ -891,7 +1013,7 @@ export default function App() {
                 existing: null,
               })
             }
-            aria-label="Přidat blok do rozvrhu"
+            aria-label={t('addBlockAria')}
           >
             <Plus size={24} />
           </button>
@@ -899,14 +1021,26 @@ export default function App() {
 
         {/* MOBILE BOTTOM NAVIGATION */}
         {!state.kidLockActive && (
-          <nav className="bottom-nav" aria-label="Mobilní navigace">
+          <nav className="bottom-nav" aria-label={t('navigation')}>
             <button
               type="button"
               className={`bottom-nav-btn ${activeTab === 'schedule' ? 'active' : ''}`}
               onClick={() => setActiveTab('schedule')}
             >
               <CalendarDays size={20} />
-              <span>Rozvrh</span>
+              <span>{t('navSchedule')}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`bottom-nav-btn ${activeTab === 'planner' ? 'active' : ''}`}
+              onClick={() => setActiveTab('planner')}
+            >
+              <Sparkles size={20} />
+              <span>AI</span>
+              {pendingAiCount > 0 && (
+                <span className="bottom-nav-dot">{pendingAiCount}</span>
+              )}
             </button>
 
             <button
@@ -917,7 +1051,7 @@ export default function App() {
               style={isKids ? { opacity: 0.35 } : undefined}
             >
               <Inbox size={20} />
-              <span>Šuplík</span>
+              <span>{t('navInbox')}</span>
               {!isKids && activeInboxCount > 0 && (
                 <span className="bottom-nav-dot">{activeInboxCount}</span>
               )}
@@ -931,7 +1065,7 @@ export default function App() {
               style={isKids ? { opacity: 0.35 } : undefined}
             >
               <FolderKanban size={20} />
-              <span>Projekty</span>
+              <span>{t('navProjectsShort')}</span>
               {!isKids && dueReviewsCount > 0 && (
                 <span className="bottom-nav-dot">{dueReviewsCount}</span>
               )}
@@ -943,7 +1077,7 @@ export default function App() {
               onClick={() => setActiveTab('settings')}
             >
               <SlidersHorizontal size={20} />
-              <span>Rodina</span>
+              <span>{t('navSettingsShort')}</span>
             </button>
           </nav>
         )}

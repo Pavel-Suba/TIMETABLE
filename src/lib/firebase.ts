@@ -122,3 +122,43 @@ export async function saveWorkspaceDoc(
   const ref = doc(db, 'users', uid, 'workspace', 'main');
   await setDoc(ref, stripUndefined(state), { merge: false });
 }
+
+export async function getCurrentIdToken(): Promise<string | null> {
+  if (!auth?.currentUser) return null;
+  return auth.currentUser.getIdToken();
+}
+
+export interface StoredAiSessionsDoc<TSession> {
+  sessions: TSession[];
+  activeSessionId: string;
+  updatedAt: string;
+}
+
+export function subscribeAiSessionsDoc<TSession>(
+  uid: string,
+  onData: (data: StoredAiSessionsDoc<TSession> | null) => void,
+  onError: (err: Error) => void
+): () => void {
+  if (!db) return () => {};
+  const ref = doc(db, 'users', uid, 'aiPlanner', 'sessions');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        onData(snap.data() as StoredAiSessionsDoc<TSession>);
+      } else {
+        onData(null);
+      }
+    },
+    (error) => onError(error)
+  );
+}
+
+export async function saveAiSessionsDoc<TSession>(
+  uid: string,
+  payload: StoredAiSessionsDoc<TSession>
+): Promise<void> {
+  if (!db) return;
+  const ref = doc(db, 'users', uid, 'aiPlanner', 'sessions');
+  await setDoc(ref, stripUndefined(payload), { merge: false });
+}

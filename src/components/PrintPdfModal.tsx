@@ -7,18 +7,15 @@ import type {
   WeeklyTemplateItem,
 } from '../types/models';
 import {
-  DAY_NAMES_FULL,
-  DAY_NAMES_SHORT,
-  MONTH_NAMES_CZ,
   formatDuration,
   formatShortDayMonth,
-  formatWeekRange,
   getDayOfWeek,
   getMonthGrid,
   getWeekDates,
   getWeekStartISO,
   parseDateISO,
 } from '../utils/dates';
+import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 import { ProfileAvatar } from './ProfileAvatar';
 
@@ -46,6 +43,7 @@ export function PrintSheetContent({
   weeklyTemplates,
   config,
 }: PrintSheetContentProps) {
+  const { t, lang, dayFull, dayShort, monthName, formatWeekRange, bandLabel, bandHint } = useI18n();
   const isKidsStyle = config.styleMode === 'child';
   const weekDates = useMemo(() => getWeekDates(config.weekStartISO), [config.weekStartISO]);
   const monthCells = useMemo(
@@ -86,14 +84,14 @@ export function PrintSheetContent({
     if (exact.length > 0) return exact;
     const dow = getDayOfWeek(dateISO);
     return profileTemplates
-      .filter((t) => t.dayOfWeek === dow)
-      .map((t) => ({
-        id: `${t.id}-${dateISO}`,
-        title: t.title,
-        iconKey: t.iconKey,
-        recommendedMinutes: t.recommendedMinutes,
-        suggestedTimeLabel: t.suggestedTimeLabel,
-        isRoutine: t.isRoutine,
+      .filter((tpl) => tpl.dayOfWeek === dow)
+      .map((tpl) => ({
+        id: `${tpl.id}-${dateISO}`,
+        title: tpl.title,
+        iconKey: tpl.iconKey,
+        recommendedMinutes: tpl.recommendedMinutes,
+        suggestedTimeLabel: tpl.suggestedTimeLabel,
+        isRoutine: tpl.isRoutine,
         isReview: false,
       }));
   };
@@ -109,12 +107,14 @@ export function PrintSheetContent({
           />
           <div>
             <h2 style={{ margin: 0, fontSize: isKidsStyle ? 22 : 18 }}>
-              {isKidsStyle ? `Rozvrh na ledničku — ${profile.name}` : `Živý rozvrh — ${profile.name}`}
+              {isKidsStyle
+                ? `${t('fridgeSchedule')} — ${profile.name}`
+                : `${t('scheduleTitle')} — ${profile.name}`}
             </h2>
             <div style={{ fontSize: 12, color: '#475569' }}>
               {config.period === 'week'
-                ? `Týden: ${formatWeekRange(config.weekStartISO)}`
-                : `Měsíc: ${MONTH_NAMES_CZ[config.monthIndex]} ${config.monthYear}`}
+                ? `${t('weekPrefix')}: ${formatWeekRange(config.weekStartISO)}`
+                : `${t('monthPrefix')}: ${monthName(config.monthIndex)} ${config.monthYear}`}
             </div>
           </div>
         </div>
@@ -135,13 +135,13 @@ export function PrintSheetContent({
           >
             <IconGraphic icon="trophy" size={22} />
             <span>
-              Odměna ({profile.rewardConfig.targetStars} ⭐): {profile.rewardConfig.title}
+              {t('rewardLabel')} ({profile.rewardConfig.targetStars} ⭐): {profile.rewardConfig.title}
             </span>
           </div>
         ) : (
           activeDeadlines.length > 0 && (
             <div style={{ fontSize: 11, textAlign: 'right', color: '#334155' }}>
-              <strong>Aktivní termíny:</strong>{' '}
+              <strong>{t('activeDeadlines')}:</strong>{' '}
               {activeDeadlines.map((p) => `${p.title} (${p.deadlineDate})`).join(' · ')}
             </div>
           )
@@ -152,14 +152,14 @@ export function PrintSheetContent({
         <table className="print-table">
           <thead>
             <tr>
-              <th style={{ width: '12%' }}>Pásmo</th>
+              <th style={{ width: '12%' }}>{t('bandColShort')}</th>
               {weekDates.map((d) => {
                 const dow = getDayOfWeek(d);
                 return (
                   <th key={d}>
-                    <div>{DAY_NAMES_FULL[dow]}</div>
+                    <div>{dayFull(dow)}</div>
                     <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>
-                      {formatShortDayMonth(d)}
+                      {formatShortDayMonth(d, lang)}
                     </div>
                   </th>
                 );
@@ -173,9 +173,9 @@ export function PrintSheetContent({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                     <IconGraphic icon={band.iconKey} size={isKidsStyle ? 22 : 16} />
                     <div>
-                      <div>{band.label}</div>
+                      <div>{bandLabel(band)}</div>
                       <div style={{ fontSize: 9.5, fontWeight: 500, color: '#64748b' }}>
-                        {band.hint}
+                        {bandHint(band)}
                       </div>
                     </div>
                   </div>
@@ -238,7 +238,7 @@ export function PrintSheetContent({
           >
             {([1, 2, 3, 4, 5, 6, 7] as const).map((dow) => (
               <div key={dow} style={{ padding: 4 }}>
-                {DAY_NAMES_SHORT[dow]}
+                {dayShort(dow)}
               </div>
             ))}
           </div>
@@ -256,7 +256,10 @@ export function PrintSheetContent({
                   key={cell.dateISO}
                   className={`print-month-cell ${cell.inCurrentMonth ? '' : 'muted'}`}
                 >
-                  <div style={{ fontWeight: 800, marginBottom: 3 }}>{cell.dayNumber}.</div>
+                  <div style={{ fontWeight: 800, marginBottom: 3 }}>
+                    {cell.dayNumber}
+                    {lang === 'cs' ? '.' : ''}
+                  </div>
 
                   {dayDeadlines.map((p) => (
                     <div
@@ -271,7 +274,7 @@ export function PrintSheetContent({
                         fontSize: 9.5,
                       }}
                     >
-                      ⚑ Termín: {p.title}
+                      ⚑ {t('deadlinePrefix')}: {p.title}
                     </div>
                   ))}
 
@@ -304,7 +307,7 @@ export function PrintSheetContent({
                   ))}
                   {filtered.length > 4 && (
                     <div style={{ fontSize: 9, color: '#64748b' }}>
-                      + další {filtered.length - 4}
+                      {t('morePrefix')} {filtered.length - 4}
                     </div>
                   )}
                 </div>
@@ -327,8 +330,10 @@ export function PrintSheetContent({
             color: '#64748b',
           }}
         >
-          <span>Za každý splněný úkol si vybarvi hvězdičku nebo nalep samolepku!</span>
-          <span>Počet hvězdiček na konci týdne: ______ / {profile.rewardConfig?.targetStars ?? 20}</span>
+          <span>{t('kidsPrintFooterLeft')}</span>
+          <span>
+            {t('kidsPrintFooterRight')} ______ / {profile.rewardConfig?.targetStars ?? 20}
+          </span>
         </div>
       )}
     </div>
@@ -356,6 +361,7 @@ export function PrintPdfModal({
   onChangeConfig,
   onClose,
 }: PrintPdfModalProps) {
+  const { t } = useI18n();
   const [printingHint, setPrintingHint] = useState(false);
 
   const handlePrint = () => {
@@ -373,13 +379,13 @@ export function PrintPdfModal({
         <div className="modal-header">
           <div>
             <h2 id="pdf-modal-title" className="modal-title">
-              Export do PDF & tisk na ledničku (A4 na šířku)
+              {t('pdfModalTitle')}
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--ink-secondary)' }}>
-              Vektorová tisková verze — v dialogu tisku zvol „Uložit jako PDF“ nebo přímo tiskárnu.
+              {t('pdfModalSubtitle')}
             </p>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Zavřít">
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
@@ -401,7 +407,7 @@ export function PrintPdfModal({
                   })
                 }
               >
-                Týdenní rozvrh
+                {t('weeklyScheduleTab')}
               </button>
               <button
                 type="button"
@@ -415,7 +421,7 @@ export function PrintPdfModal({
                   })
                 }
               >
-                Měsíční přehled
+                {t('monthlyOverviewTab')}
               </button>
             </div>
 
@@ -425,14 +431,14 @@ export function PrintPdfModal({
                 className={`pill-tab ${config.styleMode === 'adult' ? 'active' : ''}`}
                 onClick={() => onChangeConfig({ ...config, styleMode: 'adult' })}
               >
-                Minimalistický
+                {t('minimalStyle')}
               </button>
               <button
                 type="button"
                 className={`pill-tab ${config.styleMode === 'child' ? 'active' : ''}`}
                 onClick={() => onChangeConfig({ ...config, styleMode: 'child' })}
               >
-                Dětský (obrázky + ⭐)
+                {t('kidsStyle')}
               </button>
             </div>
 
@@ -447,19 +453,19 @@ export function PrintPdfModal({
                     onChangeConfig({ ...config, includeRoutinesInMonth: e.target.checked })
                   }
                 />
-                Zahrnout denní rutiny
+                {t('includeDailyRoutines')}
               </label>
             )}
           </div>
 
           <button type="button" className="btn btn-primary" onClick={handlePrint} id="btn-trigger-print">
-            <Printer size={16} /> Vytisknout / Uložit PDF
+            <Printer size={16} /> {t('printOrSavePdf')}
           </button>
         </div>
 
         {printingHint && (
           <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-            Tip: V nastavení tisku zaškrtni „Grafika na pozadí“, aby se vytiskly i jemné barvy a hvězdičky.
+            {t('printTip')}
           </p>
         )}
 

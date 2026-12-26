@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Brain, Check, X } from 'lucide-react';
 import type { FamilyProfile, Project, ReviewRating, ScheduleItem } from '../types/models';
 import { calculateNextReview } from '../utils/learning';
-import { formatCzechDayDate } from '../utils/dates';
+import { useI18n } from '../i18n/I18nContext';
 
 interface LearningCheckInModalProps {
   profile: FamilyProfile;
@@ -27,6 +27,7 @@ export function LearningCheckInModal({
   onClose,
   onComplete,
 }: LearningCheckInModalProps) {
+  const { t, lang, formatDayDate, bandLabel, bandHint } = useI18n();
   const [rating, setRating] = useState<ReviewRating>('medium');
   const [bookmarkNote, setBookmarkNote] = useState(
     project.lastBookmarkNote ?? item.note ?? ''
@@ -43,6 +44,12 @@ export function LearningCheckInModal({
   );
 
   const preview = calculateNextReview(project.spacedRepetition, rating, item.date);
+  const daysWord =
+    preview.intervalDays === 1
+      ? t('dayOne')
+      : preview.intervalDays < 5
+        ? t('dayFew')
+        : t('dayMany');
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="learning-checkin-title">
@@ -51,16 +58,16 @@ export function LearningCheckInModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Brain size={22} />
             <h2 id="learning-checkin-title" className="modal-title">
-              Dokončit učení & naplánovat opakování
+              {t('learningCheckInTitle')}
             </h2>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Zavřít">
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
 
         <p style={{ margin: '0 0 14px', fontSize: 14, color: 'var(--ink-secondary)' }}>
-          <strong>{project.title}</strong> · blok <em>{item.title}</em>
+          <strong>{project.title}</strong> · {lang === 'en' ? 'block' : 'blok'} <em>{item.title}</em>
         </p>
 
         <form
@@ -80,14 +87,14 @@ export function LearningCheckInModal({
         >
           <div className="field">
             <span className="field-label" id="learning-rating-label">
-              Jak ti dnešní látka šla?
+              {t('howDidItGo')}
             </span>
             <div className="quick-chips" role="group" aria-labelledby="learning-rating-label">
               {(
                 [
-                  { id: 'hard', label: 'Těžké — zopakovat zítra' },
-                  { id: 'medium', label: 'Střední — standardní krok' },
-                  { id: 'easy', label: 'Lehké — delší rozestup' },
+                  { id: 'hard', label: t('ratingHard') },
+                  { id: 'medium', label: t('ratingMedium') },
+                  { id: 'easy', label: t('ratingEasy') },
                 ] as const
               ).map((opt) => (
                 <button
@@ -111,7 +118,7 @@ export function LearningCheckInModal({
               checked={scheduleReview}
               onChange={(e) => setScheduleReview(e.target.checked)}
             />
-            Automaticky vložit opakovací blok do rozvrhu
+            {t('autoScheduleReview')}
           </label>
 
           {scheduleReview && (
@@ -120,13 +127,15 @@ export function LearningCheckInModal({
               style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
             >
               <div>
-                <strong>Další opakování (#{preview.reviewStep}):</strong>{' '}
-                {formatCzechDayDate(preview.nextState.nextReviewDate!)} (za {preview.intervalDays}{' '}
-                {preview.intervalDays === 1 ? 'den' : preview.intervalDays < 5 ? 'dny' : 'dní'})
+                <strong>
+                  {t('nextReviewLabel')} (#{preview.reviewStep}):
+                </strong>{' '}
+                {formatDayDate(preview.nextState.nextReviewDate!)} ({t('inDaysPrefix')}{' '}
+                {preview.intervalDays} {daysWord})
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="review-band">
-                  Do kterého pásma dne opakování zařadit?
+                  {t('reviewBandQuestion')}
                 </label>
                 <select
                   id="review-band"
@@ -137,7 +146,7 @@ export function LearningCheckInModal({
                 >
                   {profile.timeBands.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.label} ({b.hint})
+                      {bandLabel(b)} ({bandHint(b)})
                     </option>
                   ))}
                 </select>
@@ -147,7 +156,7 @@ export function LearningCheckInModal({
 
           <div className="field">
             <label className="field-label" htmlFor="bookmark-note">
-              Záložka „Kde jsem skončil“ (zobrazí se při dalším studiu i opakování)
+              {t('bookmarkFieldLabel')}
             </label>
             <textarea
               id="bookmark-note"
@@ -156,14 +165,18 @@ export function LearningCheckInModal({
               className="textarea"
               value={bookmarkNote}
               onChange={(e) => setBookmarkNote(e.target.value)}
-              placeholder="Např. Dokončen modul 4 (Spark SQL), příště začít cvičením 2…"
+              placeholder={
+                lang === 'en'
+                  ? 'e.g. Finished Module 4 (Spark SQL), next start Exercise 2…'
+                  : 'Např. Dokončen modul 4 (Spark SQL), příště začít cvičením 2…'
+              }
             />
           </div>
 
           <div className="form-row-2">
             <div className="field">
               <label className="field-label" htmlFor="actual-mins">
-                Skutečně strávený čas (min)
+                {t('actualMinsLabel')}
               </label>
               <input
                 id="actual-mins"
@@ -179,7 +192,7 @@ export function LearningCheckInModal({
 
             <div className="field">
               <label className="field-label" htmlFor="bookmark-url">
-                Aktualizovat URL lekce (nepovinné)
+                {t('updateUrlLabel')}
               </label>
               <input
                 id="bookmark-url"
@@ -195,10 +208,10 @@ export function LearningCheckInModal({
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
             <button type="button" className="btn" onClick={onClose}>
-              Zrušit
+              {t('cancel')}
             </button>
             <button type="submit" className="btn btn-primary">
-              <Check size={16} /> Uložit & dokončit
+              <Check size={16} /> {t('saveAndComplete')}
             </button>
           </div>
         </form>

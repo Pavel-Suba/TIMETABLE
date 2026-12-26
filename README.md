@@ -68,3 +68,25 @@ npx firebase-tools deploy --only firestore:rules,hosting
 
 7. Nezapomeň ve Firebase Console v **Authentication → Settings → Authorized domains** zkontrolovat, že je povolená tvoje doména (`<project-id>.web.app`).
 8. Na Android telefonu otevři nasazenou URL v Chrome a zvol **Menu → Přidat na plochu** — aplikace se nainstaluje jako plnohodnotná PWA.
+
+---
+
+## AI Plánovač (Gemini Helium Low/Medium), hlas a CZ/EN
+
+* **Model & režimy přemýšlení:** využívá `gemini-helium` (`@google/genai` Interactions API) — `low` pro okamžité vyčištění diktování, volitelně `low` / `medium` pro plánování úkolů.
+* **Hlasové diktování a odpovědi (CZ & EN):** živý přepis v prohlížeči (Web Speech API, zkratka `Ctrl+Shift+M`) s okamžitým vyčištěním po zastavení a možností vrátit původní přepis; fallback nahrávání přes `gemini-transcribe-1` (`smart` mode) pro nepodporované prohlížeče; hlasové odpovědi přes `SpeechSynthesis` v prohlížeči nebo volitelně přes `gemini-3.8-flash-lite-tts`.
+* **Strukturované potvrzování a pojistky:** agent vidí 4 týdny rozvrhu + Šuplík + Projekty + Týdenní šablonu, návrhy se roztřídí do panelu *Navržený plán* s inline úpravami, průběžným auto-ukládáním (více relací v `localStorage` i Firestore), varováním u mazání/šablon/>3 položek, 1-klik Undo a blokací v dětském PIN zámku.
+* **Nasazení bezpečné Firebase Cloud Function proxy (`functions/`):**
+
+```bash
+cd functions
+npm install
+npm run build
+cd ..
+npx firebase-tools functions:secrets:set GEMINI_API_KEY
+# Volitelně nastav ALLOWED_EMAILS, AI_RATE_LIMIT_PER_MINUTE, AI_RATE_LIMIT_PER_DAY v functions/.env podle functions/.env.example
+npx firebase-tools deploy --only functions,hosting,firestore:rules
+```
+
+Pro rychlé lokální testování bez nasazení Cloud Function lze zadat vlastní Gemini API klíč (BYOK, uložený jen lokálně v prohlížeči) v **Nastavení → Cloud, AI & Hodinky**.
+

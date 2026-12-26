@@ -92,14 +92,59 @@ export function getWeekDates(weekStartISO: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStartISO, i));
 }
 
+export const DAY_NAMES_SHORT_EN: Record<DayOfWeek, string> = {
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+  7: 'Sun',
+};
+
+export const DAY_NAMES_FULL_EN: Record<DayOfWeek, string> = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+  7: 'Sunday',
+};
+
+export const MONTH_NAMES_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 export function formatCzechDayDate(dateISO: string): string {
   const d = parseDateISO(dateISO);
   const dow = getDayOfWeek(dateISO);
   return `${DAY_NAMES_FULL[dow]} ${d.getDate()}. ${MONTH_NAMES_GENITIVE_CZ[d.getMonth()]}`;
 }
 
-export function formatShortDayMonth(dateISO: string): string {
+export function formatLocalizedDayDate(dateISO: string, lang: 'cs' | 'en' = 'cs'): string {
+  if (lang === 'cs') return formatCzechDayDate(dateISO);
   const d = parseDateISO(dateISO);
+  const dow = getDayOfWeek(dateISO);
+  return `${DAY_NAMES_FULL_EN[dow]}, ${MONTH_NAMES_EN[d.getMonth()]} ${d.getDate()}`;
+}
+
+export function formatShortDayMonth(dateISO: string, lang: 'cs' | 'en' = 'cs'): string {
+  const d = parseDateISO(dateISO);
+  if (lang === 'en') {
+    return `${MONTH_NAMES_EN[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  }
   return `${d.getDate()}. ${d.getMonth() + 1}.`;
 }
 
@@ -111,6 +156,19 @@ export function formatWeekRange(weekStartISO: string): string {
     return `${start.getDate()}.–${end.getDate()}. ${MONTH_NAMES_GENITIVE_CZ[end.getMonth()]} ${end.getFullYear()}`;
   }
   return `${start.getDate()}. ${MONTH_NAMES_GENITIVE_CZ[start.getMonth()]} – ${end.getDate()}. ${MONTH_NAMES_GENITIVE_CZ[end.getMonth()]} ${end.getFullYear()}`;
+}
+
+export function formatLocalizedWeekRange(weekStartISO: string, lang: 'cs' | 'en' = 'cs'): string {
+  if (lang === 'cs') return formatWeekRange(weekStartISO);
+  const endISO = addDays(weekStartISO, 6);
+  const start = parseDateISO(weekStartISO);
+  const end = parseDateISO(endISO);
+  const startMonth = MONTH_NAMES_EN[start.getMonth()].slice(0, 3);
+  const endMonth = MONTH_NAMES_EN[end.getMonth()].slice(0, 3);
+  if (start.getMonth() === end.getMonth()) {
+    return `${startMonth} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`;
+  }
+  return `${startMonth} ${start.getDate()} – ${endMonth} ${end.getDate()}, ${end.getFullYear()}`;
 }
 
 export function formatDuration(minutes: number): string {

@@ -8,6 +8,7 @@ import type {
   ScheduleItem,
 } from '../types/models';
 import { ALL_ICON_KEYS } from '../data/iconMeta';
+import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 
 const DURATION_PRESETS = [10, 15, 25, 30, 45, 60, 90];
@@ -60,6 +61,7 @@ export function ScheduleItemModal({
   onSave,
   onDelete,
 }: ScheduleItemModalProps) {
+  const { t, lang, bandLabel, bandHint, iconLabel, accentLabel } = useI18n();
   const [title, setTitle] = useState(existingItem?.title ?? '');
   const [date, setDate] = useState(existingItem?.date ?? initialDate);
   const [bandId, setBandId] = useState(
@@ -129,9 +131,9 @@ export function ScheduleItemModal({
       <div className="modal-panel">
         <div className="modal-header">
           <h2 id="sched-modal-title" className="modal-title">
-            {existingItem ? 'Upravit blok v rozvrhu' : 'Nový blok do rozvrhu'}
+            {existingItem ? t('editBlockModalTitle') : t('newBlockModalTitle')}
           </h2>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Zavřít">
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
@@ -139,7 +141,7 @@ export function ScheduleItemModal({
         <form className="form-grid" onSubmit={handleSubmit}>
           <div className="field">
             <label className="field-label" htmlFor="sched-title">
-              Název úkolu nebo aktivity
+              {t('taskNameLabel')}
             </label>
             <input
               id="sched-title"
@@ -149,8 +151,12 @@ export function ScheduleItemModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
                 profile.mode === 'child'
-                  ? 'Např. Vyčistit zoubky, Kreslení, Domácí úkoly…'
-                  : 'Např. Databricks modul 4, Duolingo, Ranní cvičení…'
+                  ? lang === 'en'
+                    ? 'e.g. Brush teeth, Drawing, Homework…'
+                    : 'Např. Vyčistit zoubky, Kreslení, Domácí úkoly…'
+                  : lang === 'en'
+                    ? 'e.g. Databricks Module 4, Duolingo, Morning workout…'
+                    : 'Např. Databricks modul 4, Duolingo, Ranní cvičení…'
               }
               required
               autoFocus
@@ -160,7 +166,7 @@ export function ScheduleItemModal({
           <div className="form-row-2">
             <div className="field">
               <label className="field-label" htmlFor="sched-date">
-                Den
+                {t('dayLabel')}
               </label>
               <input
                 id="sched-date"
@@ -175,7 +181,7 @@ export function ScheduleItemModal({
 
             <div className="field">
               <label className="field-label" htmlFor="sched-band">
-                Časové pásmo
+                {t('timeBandLabel')}
               </label>
               <select
                 id="sched-band"
@@ -186,7 +192,7 @@ export function ScheduleItemModal({
               >
                 {profile.timeBands.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.label} ({b.hint})
+                    {bandLabel(b)} ({bandHint(b)})
                   </option>
                 ))}
               </select>
@@ -195,7 +201,7 @@ export function ScheduleItemModal({
 
           <div className="field">
             <span className="field-label" id="sched-mins-label">
-              Doporučená délka (minuty)
+              {t('recommendedMinsLabel')}
             </span>
             <div className="quick-chips" role="group" aria-labelledby="sched-mins-label">
               {DURATION_PRESETS.map((mins) => (
@@ -215,7 +221,7 @@ export function ScheduleItemModal({
           <div className="form-row-2">
             <div className="field">
               <label className="field-label" htmlFor="sched-mins-custom">
-                Vlastní délka (min)
+                {t('customMinsLabel')}
               </label>
               <input
                 id="sched-mins-custom"
@@ -231,7 +237,7 @@ export function ScheduleItemModal({
             </div>
             <div className="field">
               <label className="field-label" htmlFor="sched-time-hint">
-                Doporučený čas (nepovinné)
+                {t('suggestedTimeOptional')}
               </label>
               <input
                 id="sched-time-hint"
@@ -239,7 +245,7 @@ export function ScheduleItemModal({
                 className="input"
                 value={suggestedTimeLabel}
                 onChange={(e) => setSuggestedTimeLabel(e.target.value)}
-                placeholder="Např. cca 19:00 nebo po škole"
+                placeholder={lang === 'en' ? 'e.g. around 19:00 or after school' : 'Např. cca 19:00 nebo po škole'}
               />
             </div>
           </div>
@@ -247,7 +253,7 @@ export function ScheduleItemModal({
           {profileProjects.length > 0 && (
             <div className="field">
               <label className="field-label" htmlFor="sched-project">
-                Propojit s projektem / studijním zdrojem
+                {t('linkProjectLabel')}
               </label>
               <select
                 id="sched-project"
@@ -256,10 +262,10 @@ export function ScheduleItemModal({
                 value={projectId}
                 onChange={(e) => handleProjectChange(e.target.value)}
               >
-                <option value="">Bez projektu (samostatný blok)</option>
+                <option value="">{t('noProjectStandalone')}</option>
                 {profileProjects.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} {p.isLearning ? '· Učení' : ''}
+                    {p.title} {p.isLearning ? `· ${t('filterLearning')}` : ''}
                   </option>
                 ))}
               </select>
@@ -269,7 +275,7 @@ export function ScheduleItemModal({
           <div className="form-row-2">
             <div className="field">
               <label className="field-label" htmlFor="sched-url">
-                Odkaz na aplikaci / web (nepovinné)
+                {t('appWebLinkOptional')}
               </label>
               <input
                 id="sched-url"
@@ -283,7 +289,7 @@ export function ScheduleItemModal({
             </div>
             <div className="field">
               <label className="field-label" htmlFor="sched-url-label">
-                Text tlačítka odkazu
+                {t('linkButtonLabel')}
               </label>
               <input
                 id="sched-url-label"
@@ -291,14 +297,14 @@ export function ScheduleItemModal({
                 className="input"
                 value={launchLabel}
                 onChange={(e) => setLaunchLabel(e.target.value)}
-                placeholder="Např. Otevřít Duolingo"
+                placeholder={lang === 'en' ? 'e.g. Open Duolingo' : 'Např. Otevřít Duolingo'}
               />
             </div>
           </div>
 
           <div className="field">
             <span className="field-label" id="sched-color-label">
-              Barva bloku
+              {t('blockColorLabel')}
             </span>
             <div className="color-swatch-row" role="group" aria-labelledby="sched-color-label">
               {ACCENT_COLORS.map((c) => (
@@ -307,7 +313,8 @@ export function ScheduleItemModal({
                   type="button"
                   className={`color-swatch accent-${c} ${color === c ? 'active' : ''}`}
                   onClick={() => setColor(c)}
-                  aria-label={`Barva ${c}`}
+                  title={accentLabel(c)}
+                  aria-label={accentLabel(c)}
                   aria-pressed={color === c}
                 />
               ))}
@@ -316,7 +323,7 @@ export function ScheduleItemModal({
 
           <div className="field">
             <span className="field-label" id="sched-icon-label">
-              Obrázek / ikonka (pro mobil i tisk na ledničku)
+              {t('iconLabel')}
             </span>
             <div className="icon-picker-grid" role="group" aria-labelledby="sched-icon-label">
               {ALL_ICON_KEYS.map((key) => (
@@ -325,8 +332,8 @@ export function ScheduleItemModal({
                   type="button"
                   className={`icon-pick-btn ${iconKey === key ? 'active' : ''}`}
                   onClick={() => setIconKey(key)}
-                  title={key}
-                  aria-label={`Ikonka ${key}`}
+                  title={iconLabel(key)}
+                  aria-label={iconLabel(key)}
                   aria-pressed={iconKey === key}
                 >
                   <IconGraphic icon={key} size={26} />
@@ -337,7 +344,7 @@ export function ScheduleItemModal({
 
           <div className="field">
             <label className="field-label" htmlFor="sched-note">
-              Poznámka / kde navázat
+              {t('noteFieldLabel')}
             </label>
             <textarea
               id="sched-note"
@@ -346,7 +353,7 @@ export function ScheduleItemModal({
               className="textarea"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Krátká poznámka k úkolu nebo lekci…"
+              placeholder={lang === 'en' ? 'Short note for this task or lesson…' : 'Krátká poznámka k úkolu nebo lekci…'}
             />
           </div>
 
@@ -359,7 +366,7 @@ export function ScheduleItemModal({
                 checked={isRoutine}
                 onChange={(e) => setIsRoutine(e.target.checked)}
               />
-              Pravidelná rutina (lze skrýt v měsíčním PDF přehledu)
+              {t('routineCheckbox')}
             </label>
 
             {profile.mode === 'adult' && (
@@ -371,7 +378,7 @@ export function ScheduleItemModal({
                   checked={isReview}
                   onChange={(e) => setIsReview(e.target.checked)}
                 />
-                Označit graficky jako opakovací blok učiva (Spaced Repetition)
+                {t('reviewCheckbox')}
               </label>
             )}
 
@@ -384,7 +391,7 @@ export function ScheduleItemModal({
                   checked={alsoAddToTemplate}
                   onChange={(e) => setAlsoAddToTemplate(e.target.checked)}
                 />
-                Přidat tento blok i do výchozí týdenní šablony (pro tento den v týdnu)
+                {t('addToTemplateCheckbox')}
               </label>
             )}
           </div>
@@ -396,7 +403,7 @@ export function ScheduleItemModal({
                 className="btn btn-danger"
                 onClick={() => onDelete(existingItem.id)}
               >
-                <Trash2 size={15} /> Smazat
+                <Trash2 size={15} /> {t('delete')}
               </button>
             ) : (
               <span />
@@ -404,10 +411,10 @@ export function ScheduleItemModal({
 
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" className="btn" onClick={onClose}>
-                Zrušit
+                {t('cancel')}
               </button>
               <button type="submit" className="btn btn-primary">
-                {existingItem ? 'Uložit změny' : 'Přidat do rozvrhu'}
+                {existingItem ? t('saveChanges') : t('addToScheduleBtn')}
               </button>
             </div>
           </div>

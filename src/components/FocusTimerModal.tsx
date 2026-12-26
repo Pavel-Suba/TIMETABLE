@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ExternalLink, Pause, Play, Plus, RotateCcw, X } from 'lucide-react';
 import type { ScheduleItem } from '../types/models';
+import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 
 interface FocusTimerModalProps {
@@ -16,6 +17,7 @@ export function FocusTimerModal({
   onClose,
   onComplete,
 }: FocusTimerModalProps) {
+  const { t } = useI18n();
   const initialSeconds = Math.max(60, item.recommendedMinutes * 60);
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -46,10 +48,10 @@ export function FocusTimerModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <IconGraphic icon={item.iconKey} size={28} />
             <h2 id="focus-title" className="modal-title">
-              {isKids ? 'Hravý časovač' : 'Fokus blok'}
+              {isKids ? t('kidsTimerTitle') : t('focusBlockTitle')}
             </h2>
           </div>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Zavřít">
+          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('close')}>
             <X size={18} />
           </button>
         </div>
@@ -72,7 +74,7 @@ export function FocusTimerModal({
             onClick={() => setRunning((r) => !r)}
           >
             {running ? <Pause size={16} /> : <Play size={16} />}
-            {running ? 'Pozastavit' : 'Pokračovat'}
+            {running ? t('pause') : t('resume')}
           </button>
           <button
             type="button"
@@ -89,7 +91,7 @@ export function FocusTimerModal({
               setRunning(false);
             }}
           >
-            <RotateCcw size={15} /> Reset
+            <RotateCcw size={15} /> {t('reset')}
           </button>
         </div>
 
@@ -107,14 +109,14 @@ export function FocusTimerModal({
               className="chip-btn"
               onClick={() => setSecondsLeft(5 * 60)}
             >
-              Pauza 5m
+              {t('pause5m')}
             </button>
             <button
               type="button"
               className="chip-btn"
               onClick={() => setSecondsLeft(15 * 60)}
             >
-              Rychlý blok 15m
+              {t('quick15m')}
             </button>
           </div>
         )}
@@ -129,7 +131,7 @@ export function FocusTimerModal({
               style={{ width: '100%' }}
             >
               <ExternalLink size={16} />
-              {item.launchLabel || 'Otevřít studijní aplikaci'}
+              {item.launchLabel || t('openStudyApp')}
             </a>
           )}
 
@@ -140,7 +142,7 @@ export function FocusTimerModal({
             onClick={() => onComplete(item, loggedMinutes)}
           >
             <Check size={17} />
-            {isKids ? 'Mám hotovo! Získat hvězdičku ⭐' : `Dokončit blok (${loggedMinutes} min)`}
+            {isKids ? t('kidCompleteCta') : `${t('completeBlock')} (${loggedMinutes} min)`}
           </button>
         </div>
       </div>

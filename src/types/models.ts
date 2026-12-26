@@ -188,4 +188,4 @@ export interface FamilyWorkspaceState {
   updatedAt: string;
 }
 
-export type AppTab = 'schedule' | 'inbox' | 'projects' | 'settings';
+export type AppTab = 'schedule' | 'planner' | 'inbox' | 'projects' | 'settings';
