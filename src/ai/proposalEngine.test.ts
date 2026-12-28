@@ -243,6 +243,57 @@ describe('AI Planner proposal validation & safeguards', () => {
     expect(Array.isArray(snapshot.projects)).toBe(true);
     expect(Array.isArray(snapshot.weeklyTemplates)).toBe(true);
   });
+
+  it('infers and corrects bandId from Czech/English labels and suggestedTimeLabel instead of falling back to morning', () => {
+    const state = createInitialWorkspaceState('2026-12-24');
+    const { proposals } = validateAndNormalizeProposals(
+      [
+        {
+          entityType: 'schedule',
+          operation: 'create',
+          profileId: 'child-8',
+          title: 'Odpolední kroužek',
+          date: '2026-12-28',
+          bandId: 'Odpoledne',
+          suggestedTimeLabel: 'cca 15:00',
+        },
+        {
+          entityType: 'schedule',
+          operation: 'create',
+          profileId: 'child-8',
+          title: 'Cesta z družiny domů',
+          date: '2026-12-28',
+          suggestedTimeLabel: 'cca 15:00–15:15',
+        },
+        {
+          entityType: 'schedule',
+          operation: 'create',
+          profileId: 'child-8',
+          title: 'Domácí úkoly',
+          date: '2026-12-28',
+          bandId: 'morning',
+          suggestedTimeLabel: 'cca 16:40–17:10',
+        },
+        {
+          entityType: 'schedule',
+          operation: 'create',
+          profileId: 'child-8',
+          title: 'Večeře',
+          date: '2026-12-28',
+          bandId: 'neznama',
+          suggestedTimeLabel: 'cca 19:00',
+        },
+      ],
+      state,
+      'child-8',
+      '2026-12-28'
+    );
+
+    expect(proposals[0].bandId).toBe('afternoon');
+    expect(proposals[1].bandId).toBe('afternoon');
+    expect(proposals[2].bandId).toBe('afternoon');
+    expect(proposals[3].bandId).toBe('evening');
+  });
 });
 
 describe('CZ/EN localization helpers', () => {

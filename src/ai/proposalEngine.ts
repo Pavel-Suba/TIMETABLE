@@ -94,14 +94,98 @@ export function validateAndNormalizeProposals(
       recommendedMinutes = profile.mode === 'child' ? 15 : 30;
     }
 
-    // Validate bandId
+    // Extract suggestedTimeLabel early so we can infer/verify bandId
+    const suggestedTimeLabel =
+      typeof obj.suggestedTimeLabel === 'string' && obj.suggestedTimeLabel.trim()
+        ? obj.suggestedTimeLabel.trim().slice(0, 40)
+        : undefined;
+
+    // Smart bandId validation: exact id → case-insensitive id/label/CS-EN alias → time inference → fallback
     const validBandIds = profile.timeBands.map((b) => b.id);
-    let bandId = typeof obj.bandId === 'string' ? obj.bandId.trim() : undefined;
-    if (bandId && !validBandIds.includes(bandId)) {
-      warnings.push(`Neznámé pásmo "${bandId}" upraveno na ${validBandIds[0] ?? 'morning'}.`);
-      bandId = validBandIds[0] ?? 'morning';
-    } else if (!bandId && (entityType === 'schedule' || entityType === 'template') && operation === 'create') {
-      bandId = validBandIds[0] ?? 'morning';
+    const rawBandId = typeof obj.bandId === 'string' ? obj.bandId.trim() : undefined;
+    let bandId = rawBandId && validBandIds.includes(rawBandId) ? rawBandId : undefined;
+
+    const normalizeText = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+
+    const BAND_ALIASES: Record<string, string> = {
+      rano: 'morning',
+      morning: 'morning',
+      dopoledne: 'forenoon',
+      forenoon: 'forenoon',
+      'late morning': 'forenoon',
+      poledne: 'afternoon',
+      midday: 'afternoon',
+      noon: 'afternoon',
+      odpoledne: 'afternoon',
+      afternoon: 'afternoon',
+      vecer: 'evening',
+      evening: 'evening',
+      noc: 'evening',
+      night: 'evening',
+    };
+
+    const parseFirstHour = (label?: string): number | undefined => {
+      if (!label) return undefined;
+      const m = label.match(/\b(\d{1,2}):(\d{2})\b/);
+      if (!m) return undefined;
+      const h = Number(m[1]);
+      return h >= 0 && h <= 23 ? h : undefined;
+    };
+
+    const inferBandFromHour = (hour?: number): string | undefined => {
+      if (hour === undefined) return undefined;
+      const target =
+        hour < 9 ? 'morning' : hour < 12 ? 'forenoon' : hour < 18 ? 'afternoon' : 'evening';
+      return validBandIds.includes(target) ? target : undefined;
+    };
+
+    if (!bandId && rawBandId) {
+      const norm = normalizeText(rawBandId);
+      const byLabel = profile.timeBands.find(
+        (b) => normalizeText(b.id) === norm || normalizeText(b.label) === norm
+      );
+      if (byLabel) {
+        bandId = byLabel.id;
+      } else if (BAND_ALIASES[norm] && validBandIds.includes(BAND_ALIASES[norm])) {
+        bandId = BAND_ALIASES[norm];
+      }
+    }
+
+    const inferredHour = parseFirstHour(suggestedTimeLabel);
+    const inferredBand = inferBandFromHour(inferredHour);
+
+    if (!bandId && (entityType === 'schedule' || entityType === 'template') && operation === 'create') {
+      if (inferredBand) {
+        bandId = inferredBand;
+        if (rawBandId) {
+          warnings.push(`Neznámé pásmo "${rawBandId}" upraveno podle času na "${bandId}".`);
+        }
+      } else {
+        bandId = validBandIds[0] ?? 'morning';
+        if (rawBandId) {
+          warnings.push(`Neznámé pásmo "${rawBandId}" upraveno na ${bandId}.`);
+        }
+      }
+    } else if (!bandId && rawBandId) {
+      bandId = inferredBand ?? validBandIds[0] ?? 'morning';
+      warnings.push(`Neznámé pásmo "${rawBandId}" upraveno na ${bandId}.`);
+    }
+
+    // Sanity check: don't leave clearly afternoon/evening activities (13:00+) inside 'morning'
+    if (
+      bandId === 'morning' &&
+      inferredHour !== undefined &&
+      inferredHour >= 13 &&
+      inferredBand &&
+      inferredBand !== 'morning'
+    ) {
+      warnings.push(`Pásmo upraveno z "morning" na "${inferredBand}" podle času "${suggestedTimeLabel}".`);
+      bandId = inferredBand;
     }
 
     // Validate ISO date
