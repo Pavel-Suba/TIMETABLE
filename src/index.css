@@ -502,13 +502,23 @@ a {
   right: 0;
   bottom: 0;
   height: var(--bottom-nav-h);
-  padding: 6px 8px env(safe-area-inset-bottom, 6px);
+  padding: 6px 4px env(safe-area-inset-bottom, 6px);
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   z-index: 40;
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.05);
+}
+
+.bottom-nav::-webkit-scrollbar {
+  display: none;
 }
 
 @media (min-width: 920px) {
@@ -518,16 +528,20 @@ a {
 }
 
 .bottom-nav-btn {
+  flex: 1 0 0;
+  min-width: 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  padding: 4px 2px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
+  white-space: nowrap;
   border-radius: var(--radius-md);
   position: relative;
 }
@@ -2329,8 +2343,14 @@ a {
 .planner-review-panel {
   display: flex;
   flex-direction: column;
-  max-height: 76vh;
+  max-height: calc(100dvh - var(--bottom-nav-h) - 72px);
   overflow: hidden;
+}
+
+@media (min-width: 920px) {
+  .planner-review-panel {
+    max-height: 78vh;
+  }
 }
 
 .planner-review-header {
@@ -2338,19 +2358,25 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 13px 16px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: nowrap;
 }
 
 .planner-review-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .planner-review-sub {
   font-size: 12px;
+  font-weight: 600;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .planner-undo-banner {
@@ -2391,23 +2417,23 @@ a {
 .planner-review-groups {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 14px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .proposal-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .proposal-group-header {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink-secondary);
   padding-bottom: 2px;
   border-bottom: 1px dashed var(--border-subtle);
@@ -2416,18 +2442,18 @@ a {
 .proposal-group-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .proposal-card {
   border: 1px solid var(--border-subtle);
   border-left-width: 4px;
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--bg-surface);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 
 .proposal-card.op-create {
@@ -2546,12 +2572,31 @@ a {
 }
 
 .planner-review-footer {
-  padding: 12px 14px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.planner-footer-main {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.planner-footer-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 

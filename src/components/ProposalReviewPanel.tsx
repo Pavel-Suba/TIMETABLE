@@ -376,19 +376,16 @@ export function ProposalReviewPanel({
   return (
     <aside className="planner-review-panel card" aria-label={t('plannerProposalsTitle')}>
       <div className="planner-review-header">
-        <div>
-          <h2 className="planner-review-title">{t('plannerProposalsTitle')}</h2>
-          <div className="planner-review-sub">
-            {pendingProposals.length > 0
-              ? `${pendingProposals.length} ${t('plannerStatusPending').toLowerCase()}`
-              : appliedCount > 0
-                ? `${appliedCount} ${t('plannerStatusApplied').toLowerCase()}`
-                : t('plannerAutoSaved')}
-          </div>
-        </div>
-        {pendingProposals.length > 0 && (
-          <span className="badge badge-accent">{pendingProposals.length}</span>
-        )}
+        <h2 className="planner-review-title">
+          {lang === 'en' ? 'Plan to review' : 'Plán ke kontrole'}
+        </h2>
+        <span className="planner-review-sub">
+          {pendingProposals.length > 0
+            ? `${pendingProposals.length} ${t('plannerStatusPending').toLowerCase()}`
+            : appliedCount > 0
+              ? `${appliedCount} ${t('plannerStatusApplied').toLowerCase()}`
+              : t('plannerAutoSaved')}
+        </span>
       </div>
 
       {/* 1-KLIK UNDO BANNER PO APLIKOVÁNÍ */}
@@ -513,26 +510,31 @@ export function ProposalReviewPanel({
         <div className="planner-review-footer">
           <button
             type="button"
-            className="btn btn-primary"
-            style={{ flex: 1 }}
+            className="btn btn-primary planner-footer-main"
             onClick={handleRequestApplyAll}
             id="btn-planner-confirm-all"
+            title={`${t('plannerConfirmAll')} (${pendingProposals.length})`}
+            aria-label={`${t('plannerConfirmAll')} (${pendingProposals.length})`}
           >
-            <CheckCheck size={16} /> {t('plannerConfirmAll')} ({pendingProposals.length})
+            <CheckCheck size={15} /> {lang === 'en' ? 'Confirm' : 'Potvrdit'}
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn planner-footer-main"
             onClick={onContinueRefining}
+            title={t('plannerContinueChat')}
+            aria-label={t('plannerContinueChat')}
           >
-            {t('plannerContinueChat')}
+            {lang === 'en' ? 'Refine' : 'Upřesnit'}
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-danger"
+            className="btn btn-ghost btn-danger planner-footer-icon"
             onClick={onClearPending}
+            title={t('plannerClearPending')}
+            aria-label={t('plannerClearPending')}
           >
-            {t('plannerClearPending')}
+            <Trash2 size={16} />
           </button>
         </div>
       )}
