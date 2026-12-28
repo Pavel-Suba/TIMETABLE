@@ -1687,10 +1687,58 @@ a {
   transform: scale(1.12);
 }
 
+.icon-picker-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.icon-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.icon-category-tab {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-category-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.icon-category-tab.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
 .icon-picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 6px;
+  max-height: 228px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.icon-picker-grid--compact {
+  gap: 5px;
+  max-height: 196px;
+}
+
+.icon-picker-grid--kids {
+  gap: 7px;
+  max-height: 256px;
 }
 
 .icon-pick-btn {
@@ -1701,6 +1749,21 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.icon-pick-btn:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.icon-pick-btn--compact {
+  height: 36px;
+}
+
+.icon-pick-btn--kids {
+  height: 50px;
 }
 
 .icon-pick-btn.active {

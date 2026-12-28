@@ -50,11 +50,11 @@ import {
   getProfileDeletionSummary,
 } from '../store/workspaceLogic';
 import type { SyncStatus } from '../store/useWorkspaceStore';
-import { ALL_ICON_KEYS } from '../data/iconMeta';
 import { useI18n } from '../i18n/I18nContext';
 import { isAiConfigured } from '../ai/aiClient';
 import type { AiConnectionMode, AiSettings, ThinkingLevel, TtsEngine } from '../ai/types';
 import { IconGraphic } from './IconGraphic';
+import { IconPicker } from './IconPicker';
 import { ProfileAvatar } from './ProfileAvatar';
 
 export type SettingsSubTab = 'template' | 'family' | 'stats' | 'sync';
@@ -137,7 +137,7 @@ export function SettingsAndFamilyView({
   onOpenPdfModal,
   onResetDemoData,
 }: SettingsAndFamilyViewProps) {
-  const { t, lang, dayShort, bandLabel, bandHint, iconLabel, accentLabel } = useI18n();
+  const { t, lang, dayShort, bandLabel, bandHint, accentLabel } = useI18n();
   const [subTab, setSubTab] = useState<SettingsSubTab>(initialSubTab);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -578,21 +578,12 @@ export function SettingsAndFamilyView({
                 <span className="field-label" id="tpl-icon-label">
                   {t('iconsTab')}
                 </span>
-                <div className="icon-picker-grid" role="group" aria-labelledby="tpl-icon-label">
-                  {ALL_ICON_KEYS.slice(0, 18).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      className={`icon-pick-btn ${tplIcon === k ? 'active' : ''}`}
-                      title={iconLabel(k)}
-                      aria-label={iconLabel(k)}
-                      aria-pressed={tplIcon === k}
-                      onClick={() => setTplIcon(k)}
-                    >
-                      <IconGraphic icon={k} size={22} />
-                    </button>
-                  ))}
-                </div>
+                <IconPicker
+                  value={tplIcon}
+                  onChange={setTplIcon}
+                  ariaLabelledBy="tpl-icon-label"
+                  kidsMode={activeProfile.mode === 'child'}
+                />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -1139,30 +1130,15 @@ export function SettingsAndFamilyView({
                     ))}
                   </div>
                 ) : (
-                  <div
-                    className="icon-picker-grid"
-                    role="group"
-                    aria-label="Avatar icon"
-                    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))', gap: 5 }}
-                  >
-                    {ALL_ICON_KEYS.map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        className={`icon-pick-btn ${newAvatarIcon === k ? 'active' : ''}`}
-                        style={{ height: 36 }}
-                        title={iconLabel(k)}
-                        aria-label={iconLabel(k)}
-                        aria-pressed={newAvatarIcon === k}
-                        onClick={() => {
-                          setNewAvatarIcon(k);
-                          setHasCustomAvatarStyle(true);
-                        }}
-                      >
-                        <IconGraphic icon={k} size={20} />
-                      </button>
-                    ))}
-                  </div>
+                  <IconPicker
+                    value={newAvatarIcon}
+                    onChange={(k) => {
+                      setNewAvatarIcon(k);
+                      setHasCustomAvatarStyle(true);
+                    }}
+                    ariaLabel="Avatar icon"
+                    compact
+                  />
                 )}
               </div>
 

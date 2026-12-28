@@ -7,9 +7,8 @@ import type {
   Project,
   ScheduleItem,
 } from '../types/models';
-import { ALL_ICON_KEYS } from '../data/iconMeta';
 import { useI18n } from '../i18n/I18nContext';
-import { IconGraphic } from './IconGraphic';
+import { IconPicker } from './IconPicker';
 
 const DURATION_PRESETS = [10, 15, 25, 30, 45, 60, 90];
 const ACCENT_COLORS: AccentColor[] = [
@@ -61,7 +60,7 @@ export function ScheduleItemModal({
   onSave,
   onDelete,
 }: ScheduleItemModalProps) {
-  const { t, lang, bandLabel, bandHint, iconLabel, accentLabel } = useI18n();
+  const { t, lang, bandLabel, bandHint, accentLabel } = useI18n();
   const [title, setTitle] = useState(existingItem?.title ?? '');
   const [date, setDate] = useState(existingItem?.date ?? initialDate);
   const [bandId, setBandId] = useState(
@@ -325,21 +324,12 @@ export function ScheduleItemModal({
             <span className="field-label" id="sched-icon-label">
               {t('iconLabel')}
             </span>
-            <div className="icon-picker-grid" role="group" aria-labelledby="sched-icon-label">
-              {ALL_ICON_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`icon-pick-btn ${iconKey === key ? 'active' : ''}`}
-                  onClick={() => setIconKey(key)}
-                  title={iconLabel(key)}
-                  aria-label={iconLabel(key)}
-                  aria-pressed={iconKey === key}
-                >
-                  <IconGraphic icon={key} size={26} />
-                </button>
-              ))}
-            </div>
+            <IconPicker
+              value={iconKey}
+              onChange={setIconKey}
+              ariaLabelledBy="sched-icon-label"
+              kidsMode={profile.mode === 'child'}
+            />
           </div>
 
           <div className="field">

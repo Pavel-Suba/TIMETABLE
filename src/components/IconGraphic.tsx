@@ -291,6 +291,266 @@ export function IconGraphic({ icon, size = 28, className }: IconGraphicProps) {
           <path d="M17 14c0-2 1.5-3 1.5-4.5M24 14c0-2 1.5-3 1.5-4.5" stroke="#B45309" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       );
+    case 'alarm':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M11 13l-4 4M37 13l4 4M14 37l-3 4M34 37l3 4" stroke="#DC2626" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="11" cy="12" r="4" fill="#FCA5A5" stroke="#DC2626" strokeWidth="2.2" />
+          <circle cx="37" cy="12" r="4" fill="#FCA5A5" stroke="#DC2626" strokeWidth="2.2" />
+          <circle cx="24" cy="25" r="13.5" fill="#FEF2F2" stroke="#DC2626" strokeWidth="2.6" />
+          <path d="M24 17v8l5.5 3.5" stroke="#DC2626" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'wash-hands':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M12 12h11a4 4 0 0 1 4 4v3" stroke="#64748B" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M27 23c0 0-3 3.5-3 5.5a3 3 0 0 0 6 0c0-2-3-5.5-3-5.5Z" fill="#7DD3FC" stroke="#0284C7" strokeWidth="2" />
+          <path d="M10 31h14l4-4 4 4-3 7H14a4 4 0 0 1-4-4v-3Z" fill="#FDE68A" stroke="#D97706" strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="35" cy="26" r="2.4" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="1.8" />
+          <circle cx="19" cy="24" r="2" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="1.8" />
+        </svg>
+      );
+    case 'shower':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M10 13h10a8 8 0 0 1 8 8" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+          <path d="M18 22h20a10 10 0 0 0-20 0Z" fill="#CBD5E1" stroke="#475569" strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M21 28v3M28 29v4M35 28v3M24 35v4M32 35v4" stroke="#0EA5E9" strokeWidth="2.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'toilet':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="13" y="8" width="12" height="16" rx="3" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2.4" />
+          <path d="M13 24h22v3a10 10 0 0 1-10 10h-2a10 10 0 0 1-10-10v-3Z" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M17 37l-1 4h14l-1-4" fill="#BAE6FD" stroke="#0284C7" strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="19" cy="14" r="1.8" fill="#38BDF8" />
+        </svg>
+      );
+    case 'pajamas':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M15 9l-8 5 3.5 7 4.5-2v20h18V19l4.5 2L41 14l-8-5-9 5-9-5Z" fill="#C4B5FD" stroke="#6D28D9" strokeWidth="2.4" strokeLinejoin="round" />
+          <circle cx="24" cy="21" r="1.8" fill="#FEF08A" />
+          <circle cx="24" cy="28" r="1.8" fill="#FEF08A" />
+          <circle cx="24" cy="35" r="1.8" fill="#FEF08A" />
+          <path d="M18 16l2 2M30 16l-2 2" stroke="#6D28D9" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'sleep':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="24" cy="24" r="15" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="2.4" />
+          <path d="M14 26h9l-9 9h9" stroke="#4338CA" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M25 18h7l-7 7h7" stroke="#6366F1" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M31 11h5l-5 5h5" stroke="#818CF8" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'snack':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M24 14c-1-4 1-7 4-8" stroke="#78350F" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M26 11c4-2 8-1 9 3-4 2-7 1-9-3Z" fill="#4ADE80" stroke="#15803D" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M24 15c-6 0-12 4-12 12 0 7 4 13 9 13 1.5 0 2.5-.8 3-.8s1.5.8 3 .8c5 0 9-6 9-13 0-8-6-12-12-12Z" fill="#FCA5A5" stroke="#DC2626" strokeWidth="2.4" strokeLinejoin="round" />
+          <circle cx="19" cy="23" r="2" fill="#FEE2E2" />
+        </svg>
+      );
+    case 'lunch':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="24" cy="24" r="13.5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="2.5" />
+          <circle cx="24" cy="24" r="8.5" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2" />
+          <path d="M7 13v22M5 13v6a2 2 0 0 0 4 0v-6" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M41 13v22M41 13c2.5 2 2.5 7 0 9" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'dinner':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M10 24h28a14 14 0 0 1-28 0Z" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.5" />
+          <path d="M16 17c0-2.5 2-3.5 2-5.5M24 17c0-2.5 2-3.5 2-5.5M32 17c0-2.5 2-3.5 2-5.5" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M15 39h18" stroke="#C2410C" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="24" cy="30" r="2.2" fill="#FEF3C7" />
+        </svg>
+      );
+    case 'water':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M24 8S12 21 12 29a12 12 0 0 0 24 0c0-8-12-21-12-21Z" fill="#7DD3FC" stroke="#0284C7" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M18 30a6 6 0 0 0 6 6" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'cooking':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M11 22h26v12a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6V22Z" fill="#FED7AA" stroke="#C2410C" strokeWidth="2.4" />
+          <path d="M7 23h4M37 23h4" stroke="#9A3412" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M18 16c0-2 2-3 2-5M24 16c0-2 2-3 2-5M30 16c0-2 2-3 2-5" stroke="#FB923C" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'school':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M8 21L24 10l16 11v18H8V21Z" fill="#FEF3C7" stroke="#B45309" strokeWidth="2.4" strokeLinejoin="round" />
+          <rect x="20" y="29" width="8" height="10" rx="1.5" fill="#92400E" />
+          <circle cx="24" cy="21" r="3.5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="2" />
+          <path d="M24 10V5M24 5h5l-1.5 2.5L29 10h-5" stroke="#DC2626" strokeWidth="2" fill="#FCA5A5" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'after-school':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="17" cy="18" r="5" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.2" />
+          <circle cx="31" cy="18" r="5" fill="#93C5FD" stroke="#1D4ED8" strokeWidth="2.2" />
+          <path d="M9 36c0-5 3.6-8 8-8s8 3 8 8" fill="#FED7AA" stroke="#C2410C" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M23 36c0-5 3.6-8 8-8s8 3 8 8" fill="#DBEAFE" stroke="#1D4ED8" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="24" cy="11" r="2.6" fill="#FDE047" stroke="#CA8A04" strokeWidth="1.8" />
+        </svg>
+      );
+    case 'calendar':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="9" y="12" width="30" height="27" rx="5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="2.4" />
+          <path d="M9 19h30" stroke="#0F766E" strokeWidth="2.4" />
+          <path d="M17 8v7M31 8v7" stroke="#0F766E" strokeWidth="2.8" strokeLinecap="round" />
+          <rect x="15" y="25" width="5" height="5" rx="1" fill="#5EEAD4" />
+          <rect x="23" y="25" width="5" height="5" rx="1" fill="#FDBA74" />
+          <rect x="15" y="32" width="5" height="4" rx="1" fill="#BAE6FD" />
+        </svg>
+      );
+    case 'phone':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path
+            d="M15 10l6 6-3.5 4.5a20 20 0 0 0 10 10L32 27l6 6c-1.5 5-5 7-9 7-11 0-21-10-21-21 0-4 2-7.5 7-9Z"
+            fill="#BBF7D0"
+            stroke="#15803D"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path d="M29 12a8 8 0 0 1 7 7M29 17a3 3 0 0 1 3 3" stroke="#16A34A" strokeWidth="2.3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'car':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M10 26l4-10h20l4 10" fill="#93C5FD" stroke="#1D4ED8" strokeWidth="2.4" strokeLinejoin="round" />
+          <rect x="7" y="25" width="34" height="10" rx="4" fill="#60A5FA" stroke="#1D4ED8" strokeWidth="2.4" />
+          <circle cx="15" cy="36" r="4" fill="#334155" stroke="#0F172A" strokeWidth="2" />
+          <circle cx="33" cy="36" r="4" fill="#334155" stroke="#0F172A" strokeWidth="2" />
+          <circle cx="12" cy="30" r="1.8" fill="#FEF08A" />
+          <circle cx="36" cy="30" r="1.8" fill="#FEF08A" />
+        </svg>
+      );
+    case 'bus':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="10" y="9" width="28" height="27" rx="5" fill="#FDE047" stroke="#A16207" strokeWidth="2.4" />
+          <rect x="14" y="14" width="20" height="10" rx="2" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2" />
+          <circle cx="16" cy="30" r="2.2" fill="#FFFFFF" stroke="#A16207" strokeWidth="1.6" />
+          <circle cx="32" cy="30" r="2.2" fill="#FFFFFF" stroke="#A16207" strokeWidth="1.6" />
+          <path d="M15 36v4M33 36v4" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'swimming':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="17" cy="18" r="4.5" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.2" />
+          <path d="M22 25l6-6 7 4" stroke="#0284C7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M6 31c3-3 6 3 9 0s6 3 9 0 6 3 9 0 6 3 9 0" stroke="#0EA5E9" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M6 38c3-3 6 3 9 0s6 3 9 0 6 3 9 0 6 3 9 0" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'walk':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="25" cy="11" r="4" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.2" />
+          <path d="M24 16l-2 11M22 27l-7 11M22 27l8 4 3 7M24 19l8 4M24 19l-7 4" stroke="#047857" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'dog':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M12 19c-3-6 2-10 6-6M36 19c3-6-2-10-6-6" fill="#D97706" stroke="#92400E" strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="24" cy="25" r="12" fill="#FDE68A" stroke="#92400E" strokeWidth="2.4" />
+          <circle cx="19.5" cy="23" r="1.9" fill="#1E293B" />
+          <circle cx="28.5" cy="23" r="1.9" fill="#1E293B" />
+          <ellipse cx="24" cy="28" rx="3" ry="2.2" fill="#78350F" />
+          <path d="M21 31.5c1.5 1.8 4.5 1.8 6 0" stroke="#78350F" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'gamepad':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="7" y="16" width="34" height="19" rx="9" fill="#DDD6FE" stroke="#6D28D9" strokeWidth="2.5" />
+          <path d="M16 22v7M12.5 25.5h7" stroke="#5B21B6" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="31" cy="23.5" r="2" fill="#EF4444" />
+          <circle cx="34.5" cy="27" r="2" fill="#22C55E" />
+        </svg>
+      );
+    case 'tv':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M18 10l6 6 6-6" stroke="#475569" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="8" y="16" width="32" height="22" rx="4" fill="#CBD5E1" stroke="#334155" strokeWidth="2.4" />
+          <rect x="12" y="20" width="24" height="14" rx="2" fill="#7DD3FC" stroke="#0284C7" strokeWidth="2" />
+          <path d="M22 24l6 3-6 3v-6Z" fill="#FFFFFF" />
+        </svg>
+      );
+    case 'meditation':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <circle cx="24" cy="13" r="4.5" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.2" />
+          <path d="M24 20c-6 0-10 5-10 9 3 1 6 1 10-1 4 2 7 2 10 1 0-4-4-9-10-9Z" fill="#99F6E4" stroke="#0F766E" strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M12 36c4-3 8-3 12 0 4-3 8-3 12 0" stroke="#0F766E" strokeWidth="2.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'medicine':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <g transform="rotate(-35 24 24)">
+            <rect x="10" y="17" width="28" height="14" rx="7" fill="#FFFFFF" stroke="#DC2626" strokeWidth="2.5" />
+            <path d="M24 17h7a7 7 0 0 1 0 14h-7V17Z" fill="#FCA5A5" stroke="#DC2626" strokeWidth="2.5" />
+          </g>
+          <circle cx="35" cy="13" r="2.2" fill="#FDE047" />
+        </svg>
+      );
+    case 'doctor':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="10" y="15" width="28" height="24" rx="5" fill="#FEF2F2" stroke="#DC2626" strokeWidth="2.4" />
+          <path d="M18 15v-3a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3" stroke="#DC2626" strokeWidth="2.4" />
+          <path d="M24 21v12M18 27h12" stroke="#EF4444" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'vacuum':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M16 10l12 24" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+          <path d="M13 10h6" stroke="#0F766E" strokeWidth="3" strokeLinecap="round" />
+          <rect x="20" y="32" width="16" height="7" rx="3" fill="#5EEAD4" stroke="#0F766E" strokeWidth="2.3" />
+          <path d="M10 38h6M12 31l2-2M37 22l2 2" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'laundry':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <rect x="10" y="9" width="28" height="30" rx="4" fill="#F1F5F9" stroke="#334155" strokeWidth="2.4" />
+          <path d="M10 16h28" stroke="#334155" strokeWidth="2" />
+          <circle cx="24" cy="27" r="8" fill="#BAE6FD" stroke="#0284C7" strokeWidth="2.4" />
+          <path d="M18 28c2-2 4 2 6 0s4 2 6 0" stroke="#0284C7" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="15" cy="12.5" r="1.4" fill="#38BDF8" />
+        </svg>
+      );
+    case 'shopping':
+      return (
+        <svg width={s} height={s} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path d="M8 12h5l4 18h18l4-13H15" fill="#FEF3C7" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="19" cy="36" r="3" fill="#92400E" />
+          <circle cx="33" cy="36" r="3" fill="#92400E" />
+        </svg>
+      );
     case 'check':
     default:
       return (
