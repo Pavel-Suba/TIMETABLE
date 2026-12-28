@@ -217,13 +217,20 @@ export function useAiPlannerStore(user: User | null) {
           const derivedTitle = isFirstMessage
             ? userMessage.text.trim().slice(0, 46) || sess.title
             : sess.title;
+          // Při upřesnění plánu nahradíme staré čekající návrhy novou variantou,
+          // aby se nemíchaly dvě verze stejných karet. Pokud AI vrátí jen dotaz (0 návrhů),
+          // stávající čekající návrhy zůstanou zachované.
+          const preservedProposals =
+            newProposals.length > 0
+              ? sess.proposals.filter((p) => p.status !== 'pending')
+              : sess.proposals;
           return {
             ...sess,
             title: derivedTitle,
             messages: [...sess.messages, userMessage, assistantMessage].slice(
               -MAX_MESSAGES_PER_SESSION
             ),
-            proposals: [...sess.proposals, ...newProposals],
+            proposals: [...preservedProposals, ...newProposals],
             updatedAt: now,
           };
         });
