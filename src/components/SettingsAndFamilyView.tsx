@@ -3,6 +3,7 @@ import {
   Bell,
   Calendar,
   Cloud,
+  Copy,
   Download,
   KeyRound,
   Lock,
@@ -80,6 +81,7 @@ interface SettingsAndFamilyViewProps {
   onAddTemplateItems: (items: WeeklyTemplateItem[]) => void;
   onToggleTemplateItem: (id: string) => void;
   onDeleteTemplateItem: (id: string) => void;
+  onCopyTemplateDay: (sourceDay: DayOfWeek, targetDays: DayOfWeek[], overwrite: boolean) => void;
   onApplyTemplateToCurrentWeek: () => void;
   onToggleNotifications: (enabled: boolean) => void;
   onOpenPdfModal: () => void;
@@ -132,6 +134,7 @@ export function SettingsAndFamilyView({
   onAddTemplateItems,
   onToggleTemplateItem,
   onDeleteTemplateItem,
+  onCopyTemplateDay,
   onApplyTemplateToCurrentWeek,
   onToggleNotifications,
   onOpenPdfModal,
@@ -158,6 +161,9 @@ export function SettingsAndFamilyView({
     activeProfile.mode === 'child' ? 'star' : 'briefcase'
   );
   const [tplRoutine, setTplRoutine] = useState(true);
+  const [copySourceDay, setCopySourceDay] = useState<DayOfWeek | null>(null);
+  const [copyTargetDays, setCopyTargetDays] = useState<DayOfWeek[]>([]);
+  const [copyOverwrite, setCopyOverwrite] = useState(true);
 
   // Formulář nového profilu
   const [newName, setNewName] = useState('');
@@ -620,9 +626,143 @@ export function SettingsAndFamilyView({
                       : 'položek';
               return (
                 <div key={day} className="card card-pad">
-                  <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>
-                    {dayShort(day)} · {dayTemplates.length} {countWord}
-                  </h3>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      marginBottom: 10,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <h3 style={{ margin: 0, fontSize: 15 }}>
+                      {dayShort(day)} · {dayTemplates.length} {countWord}
+                    </h3>
+                    {dayTemplates.length > 0 && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${copySourceDay === day ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => {
+                          if (copySourceDay === day) {
+                            setCopySourceDay(null);
+                            return;
+                          }
+                          setCopySourceDay(day);
+                          setCopyTargetDays(
+                            ([1, 2, 3, 4, 5] as DayOfWeek[]).filter((d) => d !== day)
+                          );
+                          setCopyOverwrite(true);
+                        }}
+                      >
+                        <Copy size={13} /> {lang === 'en' ? 'Copy day' : 'Kopírovat den'}
+                      </button>
+                    )}
+                  </div>
+
+                  {copySourceDay === day && (
+                    <div
+                      style={{
+                        marginBottom: 10,
+                        padding: 10,
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-subtle)',
+                        border: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ fontSize: 12.5, fontWeight: 700 }}>
+                        {lang === 'en'
+                          ? `Copy ${dayShort(day)} to:`
+                          : `Zkopírovat ${dayShort(day)} do:`}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                        {([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[])
+                          .filter((d) => d !== day)
+                          .map((targetDay) => {
+                            const selected = copyTargetDays.includes(targetDay);
+                            return (
+                              <button
+                                key={targetDay}
+                                type="button"
+                                className={`day-chip ${selected ? 'active' : ''}`}
+                                onClick={() =>
+                                  setCopyTargetDays((prev) =>
+                                    prev.includes(targetDay)
+                                      ? prev.filter((d) => d !== targetDay)
+                                      : [...prev, targetDay].sort()
+                                  )
+                                }
+                              >
+                                {dayShort(targetDay)}
+                              </button>
+                            );
+                          })}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() =>
+                            setCopyTargetDays(
+                              ([1, 2, 3, 4, 5] as DayOfWeek[]).filter((d) => d !== day)
+                            )
+                          }
+                        >
+                          {lang === 'en' ? 'Weekdays' : 'Všední dny'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() =>
+                            setCopyTargetDays(
+                              ([1, 2, 3, 4, 5, 6, 7] as DayOfWeek[]).filter((d) => d !== day)
+                            )
+                          }
+                        >
+                          {lang === 'en' ? 'All days' : 'Všechny dny'}
+                        </button>
+                      </div>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
+                        <input
+                          type="checkbox"
+                          checked={copyOverwrite}
+                          onChange={(e) => setCopyOverwrite(e.target.checked)}
+                        />
+                        {lang === 'en'
+                          ? 'Replace existing items in target days'
+                          : 'Přepsat stávající položky v cílových dnech'}
+                      </label>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          disabled={copyTargetDays.length === 0}
+                          onClick={() => {
+                            onCopyTemplateDay(day, copyTargetDays, copyOverwrite);
+                            showToast(
+                              lang === 'en'
+                                ? `Copied ${dayShort(day)} to ${copyTargetDays.map(dayShort).join(', ')}.`
+                                : `Zkopírováno z ${dayShort(day)} do: ${copyTargetDays.map(dayShort).join(', ')}.`
+                            );
+                            setCopySourceDay(null);
+                          }}
+                        >
+                          <Copy size={13} />{' '}
+                          {lang === 'en' ? 'Copy now' : 'Kopírovat'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setCopySourceDay(null)}
+                        >
+                          {t('cancel')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {dayTemplates.length === 0 ? (
                     <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
                       {t('freeDayInTemplate')}

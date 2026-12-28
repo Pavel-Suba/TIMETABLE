@@ -966,6 +966,40 @@ export default function App() {
                     updatedAt: new Date().toISOString(),
                   }))
                 }
+                onCopyTemplateDay={(sourceDay, targetDays, overwrite) =>
+                  updateState((prev) => {
+                    const sourceItems = prev.weeklyTemplates.filter(
+                      (tItem) =>
+                        tItem.profileId === activeProfile.id && tItem.dayOfWeek === sourceDay
+                    );
+                    const targetSet = new Set(targetDays.filter((d) => d !== sourceDay));
+                    if (sourceItems.length === 0 || targetSet.size === 0) return prev;
+                    const baseTemplates = overwrite
+                      ? prev.weeklyTemplates.filter(
+                          (tItem) =>
+                            !(
+                              tItem.profileId === activeProfile.id &&
+                              targetSet.has(tItem.dayOfWeek)
+                            )
+                        )
+                      : prev.weeklyTemplates;
+                    const copies: WeeklyTemplateItem[] = [];
+                    for (const day of targetSet) {
+                      for (const item of sourceItems) {
+                        copies.push({
+                          ...item,
+                          id: generateId('tpl'),
+                          dayOfWeek: day,
+                        });
+                      }
+                    }
+                    return {
+                      ...prev,
+                      weeklyTemplates: [...baseTemplates, ...copies],
+                      updatedAt: new Date().toISOString(),
+                    };
+                  })
+                }
                 onApplyTemplateToCurrentWeek={() =>
                   updateState((prev) =>
                     syncTemplateToWeek(prev, activeProfile.id, getWeekStartISO(selectedDate))
