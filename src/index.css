@@ -1803,35 +1803,73 @@ a {
   color: #1c232b;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: 14px 16px;
   overflow-x: auto;
 }
 
 .print-sheet-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
   border-bottom: 2px solid #1f5566;
 }
 
 .print-sheet-preview.kids-print .print-sheet-header {
-  border-bottom: 3px solid #e36a3c;
+  border-bottom: 2.5px solid #e36a3c;
+}
+
+.print-reward-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #fff4d9;
+  border: 1.5px solid #e5b84b;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.print-band-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.print-band-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.print-band-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-block;
 }
 
 .print-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 11.5px;
+  font-size: 10.5px;
 }
 
 .print-table th,
 .print-table td {
   border: 1px solid #cbd3dc;
-  padding: 6px;
+  padding: 4px 5px;
   vertical-align: top;
 }
 
@@ -1839,20 +1877,44 @@ a {
   background: #f3f6f8;
   font-weight: 800;
   text-align: center;
+  padding: 4px 3px;
+  line-height: 1.15;
 }
 
 .print-sheet-preview.kids-print .print-table th {
   background: #fff4d9;
-  font-size: 13px;
+  font-size: 11.5px;
+}
+
+.print-day-date {
+  font-size: 9px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.print-table tbody tr.print-band-row td {
+  background: #ffffff;
+  border-top: 2px solid var(--band-color, #cbd3dc);
+}
+
+.print-table tbody tr.print-band-row td:first-child {
+  border-left: 4px solid var(--band-color, #cbd3dc);
+}
+
+.print-table tbody tr.print-band-row.is-empty td {
+  height: 24px;
 }
 
 .print-task-row {
   display: flex;
-  align-items: flex-start;
-  gap: 5px;
-  margin-bottom: 5px;
-  padding-bottom: 4px;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2.5px;
+  padding-bottom: 2.5px;
   border-bottom: 1px dotted #e2e8f0;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .print-task-row:last-child {
@@ -1861,26 +1923,73 @@ a {
   border-bottom: none;
 }
 
-.print-checkbox {
-  width: 13px;
-  height: 13px;
-  border: 1.5px solid #475569;
-  border-radius: 3px;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.print-star-circle {
-  width: 20px;
-  height: 20px;
-  border: 1.8px dashed #d98c0b;
-  border-radius: 50%;
+.print-task-icon {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  color: #d98c0b;
+}
+
+.print-task-body {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.print-task-title {
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.print-task-meta {
+  font-size: 9px;
+  line-height: 1.15;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.print-checkbox {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #475569;
+  border-radius: 2.5px;
+  flex-shrink: 0;
+}
+
+.print-table tfoot tr.print-daily-summary-row td {
+  background: #ffffff;
+  border-top: 1.5px solid #94a3b8;
+  padding: 4px 3px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.print-daily-summary-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.print-kids-footer {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1.5px dashed #e2cc9e;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  color: #475569;
 }
 
 .print-month-grid {
@@ -1910,7 +2019,7 @@ a {
 @media print {
   @page {
     size: A4 landscape;
-    margin: 9mm;
+    margin: 7mm;
   }
 
   body {
@@ -1935,6 +2044,48 @@ a {
     padding: 0 !important;
     box-shadow: none !important;
     overflow: visible !important;
+  }
+
+  .print-sheet-header {
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+  }
+
+  .print-band-legend {
+    margin-bottom: 4px;
+    font-size: 9.5px;
+    gap: 10px;
+  }
+
+  .print-table th {
+    padding: 3px 2px;
+  }
+
+  .print-table td {
+    padding: 3px 4px;
+  }
+
+  .print-table tbody tr.print-band-row.is-empty td {
+    height: 20px;
+  }
+
+  .print-task-row {
+    margin-bottom: 2px;
+    padding-bottom: 2px;
+  }
+
+  .print-task-title {
+    font-size: 10px;
+  }
+
+  .print-task-meta {
+    font-size: 8.5px;
+  }
+
+  .print-kids-footer {
+    margin-top: 5px;
+    padding-top: 4px;
+    font-size: 9.5px;
   }
 }
 

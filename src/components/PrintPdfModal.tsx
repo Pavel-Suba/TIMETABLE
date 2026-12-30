@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Printer, X } from 'lucide-react';
 import type {
   FamilyProfile,
@@ -7,6 +7,7 @@ import type {
   WeeklyTemplateItem,
 } from '../types/models';
 import {
+  formatCompactPrintTime,
   formatDuration,
   formatShortDayMonth,
   getDayOfWeek,
@@ -18,6 +19,29 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import { IconGraphic } from './IconGraphic';
 import { ProfileAvatar } from './ProfileAvatar';
+
+const BAND_PRINT_COLORS: Record<string, string> = {
+  morning: '#f59e0b', // zlatá / žlutá
+  forenoon: '#0ea5e9', // modrá
+  afternoon: '#10b981', // zelená
+  evening: '#6366f1', // fialová / indigo
+};
+
+const BAND_PRINT_FALLBACK_COLORS = [
+  '#f59e0b',
+  '#0ea5e9',
+  '#10b981',
+  '#6366f1',
+  '#f97316',
+  '#ec4899',
+];
+
+function getBandPrintColor(bandId: string, index: number): string {
+  return (
+    BAND_PRINT_COLORS[bandId] ??
+    BAND_PRINT_FALLBACK_COLORS[index % BAND_PRINT_FALLBACK_COLORS.length]
+  );
+}
 
 export interface PrintPdfConfig {
   period: 'week' | 'month';
@@ -43,7 +67,7 @@ export function PrintSheetContent({
   weeklyTemplates,
   config,
 }: PrintSheetContentProps) {
-  const { t, lang, dayFull, dayShort, monthName, formatWeekRange, bandLabel, bandHint } = useI18n();
+  const { t, lang, dayFull, dayShort, monthName, formatWeekRange, bandLabel } = useI18n();
   const isKidsStyle = config.styleMode === 'child';
   const weekDates = useMemo(() => getWeekDates(config.weekStartISO), [config.weekStartISO]);
   const monthCells = useMemo(
@@ -69,6 +93,13 @@ export function PrintSheetContent({
   const activeDeadlines = profile.deadlinesEnabled
     ? profileProjects.filter((p) => p.deadlineEnabled && p.deadlineDate)
     : [];
+
+  const dailyCounts = useMemo(() => {
+    const validBandIds = new Set(profile.timeBands.map((b) => b.id));
+    return weekDates.map(
+      (d) => profileItems.filter((i) => i.date === d && validBandIds.has(i.bandId)).length
+    );
+  }, [weekDates, profileItems, profile.timeBands]);
 
   // Pro měsíční pohled kombinujeme reálné položky + aktivní šablonu pro dny, které ještě nebyly otevřeny
   const getItemsForDate = (dateISO: string): Array<{
@@ -99,19 +130,19 @@ export function PrintSheetContent({
   return (
     <div className={`print-sheet-preview ${isKidsStyle ? 'kids-print' : ''}`}>
       <div className="print-sheet-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ProfileAvatar
             icon={profile.avatarIcon}
             emoji={profile.avatarEmoji}
-            size={isKidsStyle ? 38 : 28}
+            size={isKidsStyle ? 30 : 24}
           />
           <div>
-            <h2 style={{ margin: 0, fontSize: isKidsStyle ? 22 : 18 }}>
+            <h2 style={{ margin: 0, fontSize: isKidsStyle ? 18 : 16, lineHeight: 1.15 }}>
               {isKidsStyle
                 ? `${t('fridgeSchedule')} — ${profile.name}`
                 : `${t('scheduleTitle')} — ${profile.name}`}
             </h2>
-            <div style={{ fontSize: 12, color: '#475569' }}>
+            <div style={{ fontSize: 11, color: '#475569' }}>
               {config.period === 'week'
                 ? `${t('weekPrefix')}: ${formatWeekRange(config.weekStartISO)}`
                 : `${t('monthPrefix')}: ${monthName(config.monthIndex)} ${config.monthYear}`}
@@ -120,27 +151,15 @@ export function PrintSheetContent({
         </div>
 
         {isKidsStyle && profile.rewardConfig ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 12px',
-              borderRadius: 12,
-              background: '#fff4d9',
-              border: '1.5px solid #e5b84b',
-              fontSize: 12.5,
-              fontWeight: 800,
-            }}
-          >
-            <IconGraphic icon="trophy" size={22} />
+          <div className="print-reward-badge">
+            <IconGraphic icon="trophy" size={18} />
             <span>
               {t('rewardLabel')} ({profile.rewardConfig.targetStars} ⭐): {profile.rewardConfig.title}
             </span>
           </div>
         ) : (
           activeDeadlines.length > 0 && (
-            <div style={{ fontSize: 11, textAlign: 'right', color: '#334155' }}>
+            <div style={{ fontSize: 10.5, textAlign: 'right', color: '#334155' }}>
               <strong>{t('activeDeadlines')}:</strong>{' '}
               {activeDeadlines.map((p) => `${p.title} (${p.deadlineDate})`).join(' · ')}
             </div>
@@ -149,81 +168,108 @@ export function PrintSheetContent({
       </div>
 
       {config.period === 'week' ? (
-        <table className="print-table">
-          <thead>
-            <tr>
-              <th style={{ width: '12%' }}>{t('bandColShort')}</th>
-              {weekDates.map((d) => {
-                const dow = getDayOfWeek(d);
-                return (
-                  <th key={d}>
-                    <div>{dayFull(dow)}</div>
-                    <div style={{ fontSize: 10, fontWeight: 600, color: '#64748b' }}>
-                      {formatShortDayMonth(d, lang)}
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {profile.timeBands.map((band) => (
-              <tr key={band.id}>
-                <td style={{ background: isKidsStyle ? '#fffbeb' : '#f8fafc', fontWeight: 800 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <IconGraphic icon={band.iconKey} size={isKidsStyle ? 22 : 16} />
-                    <div>
-                      <div>{bandLabel(band)}</div>
-                      <div style={{ fontSize: 9.5, fontWeight: 500, color: '#64748b' }}>
-                        {bandHint(band)}
-                      </div>
-                    </div>
-                  </div>
-                </td>
+        <>
+          <div className="print-band-legend" aria-label={t('bandLegendLabel')}>
+            {profile.timeBands.map((band, index) => (
+              <span key={band.id} className="print-band-legend-item">
+                <span
+                  className="print-band-swatch"
+                  style={{ backgroundColor: getBandPrintColor(band.id, index) }}
+                  aria-hidden="true"
+                />
+                <span>{bandLabel(band)}</span>
+              </span>
+            ))}
+          </div>
+
+          <table className="print-table">
+            <thead>
+              <tr>
                 {weekDates.map((d) => {
-                  const items = profileItems
-                    .filter((i) => i.date === d && i.bandId === band.id)
-                    .sort((a, b) => a.order - b.order);
-
+                  const dow = getDayOfWeek(d);
                   return (
-                    <td key={d}>
-                      {items.map((item) => (
-                        <div key={item.id} className="print-task-row">
-                          {isKidsStyle ? (
-                            <span className="print-star-circle" aria-hidden="true">
-                              ★
-                            </span>
-                          ) : (
-                            <span className="print-checkbox" aria-hidden="true" />
-                          )}
-
-                          {isKidsStyle && (
-                            <span style={{ flexShrink: 0 }}>
-                              <IconGraphic icon={item.iconKey} size={20} />
-                            </span>
-                          )}
-
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontWeight: 700, lineHeight: 1.2 }}>
-                              {item.isReview ? '↻ ' : ''}
-                              {item.title}
-                            </div>
-                            {(!isKidsStyle || profile.childAgeGroup === 'school') && (
-                              <div style={{ fontSize: 9.5, color: '#64748b' }}>
-                                {formatDuration(item.recommendedMinutes)}
-                                {item.suggestedTimeLabel ? ` · ${item.suggestedTimeLabel}` : ''}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </td>
+                    <th key={d}>
+                      <div>{dayFull(dow)}</div>
+                      <div className="print-day-date">{formatShortDayMonth(d, lang)}</div>
+                    </th>
                   );
                 })}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {profile.timeBands.map((band, bandIndex) => {
+                const bandColor = getBandPrintColor(band.id, bandIndex);
+                const bandItemsByDay = weekDates.map((d) =>
+                  profileItems
+                    .filter((i) => i.date === d && i.bandId === band.id)
+                    .sort((a, b) => a.order - b.order)
+                );
+                const bandIsEmpty = bandItemsByDay.every((dayItems) => dayItems.length === 0);
+
+                return (
+                  <tr
+                    key={band.id}
+                    className={`print-band-row${bandIsEmpty ? ' is-empty' : ''}`}
+                    style={{ '--band-color': bandColor } as CSSProperties}
+                  >
+                    {weekDates.map((d, dayIdx) => {
+                      const items = bandItemsByDay[dayIdx];
+                      return (
+                        <td key={d}>
+                          {items.map((item) => {
+                            const showMeta = !isKidsStyle || profile.childAgeGroup === 'school';
+                            const compactTime = formatCompactPrintTime(item.suggestedTimeLabel);
+                            const durationText = formatDuration(item.recommendedMinutes);
+                            const metaText = compactTime
+                              ? `${durationText} · ${compactTime}`
+                              : durationText;
+
+                            return (
+                              <div key={item.id} className="print-task-row">
+                                {isKidsStyle ? (
+                                  <span className="print-task-icon" aria-hidden="true">
+                                    <IconGraphic icon={item.iconKey} size={17} />
+                                  </span>
+                                ) : (
+                                  <span className="print-checkbox" aria-hidden="true" />
+                                )}
+
+                                <div className="print-task-body">
+                                  <div className="print-task-title">
+                                    {item.isReview ? '↻ ' : ''}
+                                    {item.title}
+                                  </div>
+                                  {showMeta && <div className="print-task-meta">{metaText}</div>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+            {isKidsStyle && (
+              <tfoot>
+                <tr className="print-daily-summary-row">
+                  {weekDates.map((d, idx) => {
+                    const count = dailyCounts[idx] ?? 0;
+                    return (
+                      <td key={d}>
+                        <span className="print-daily-summary-cell">
+                          <span aria-hidden="true">✓</span>
+                          <span>{count > 0 ? `___ / ${count}` : '___'}</span>
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </>
       ) : (
         <div>
           <div
@@ -318,19 +364,10 @@ export function PrintSheetContent({
       )}
 
       {isKidsStyle && (
-        <div
-          style={{
-            marginTop: 10,
-            paddingTop: 8,
-            borderTop: '1.5px dashed #e2cc9e',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            fontSize: 11.5,
-            color: '#64748b',
-          }}
-        >
-          <span>{t('kidsPrintFooterLeft')}</span>
+        <div className="print-kids-footer">
+          <span>
+            {config.period === 'week' ? t('kidsPrintFooterLeft') : t('kidsPrintFooterMonth')}
+          </span>
           <span>
             {t('kidsPrintFooterRight')} ______ / {profile.rewardConfig?.targetStars ?? 20}
           </span>

@@ -216,3 +216,32 @@ export function parseSuggestedTime(label?: string): { hours: number; minutes: nu
   if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
   return { hours, minutes };
 }
+
+/**
+ * Zkompaktní časový štítek pro tiskový rozvrh:
+ * - odstraní předpony jako "cca", "cca.", "~", "approx.", "asi", "kolem"
+ * - u časových rozsahů ("15:00–15:15") ponechá jen začátek ("15:00")
+ * - odstraní úvodní nulu u hodin ("06:45" -> "6:45")
+ */
+export function formatCompactPrintTime(label?: string): string {
+  if (!label) return '';
+  const cleaned = label
+    .trim()
+    .replace(/^(?:cca\.?|~|approx\.?|asi|kolem|around)\s*/i, '')
+    .trim();
+  if (!cleaned) return '';
+
+  const rangeOrTime = cleaned.match(
+    /^(\d{1,2})[:.](\d{2})(?:\s*[–—-]\s*\d{1,2}[:.]\d{2})?$/
+  );
+  if (rangeOrTime) {
+    const hours = Number(rangeOrTime[1]);
+    const minutes = Number(rangeOrTime[2]);
+    if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
+      return `${hours}:${String(minutes).padStart(2, '0')}`;
+    }
+  }
+
+  return cleaned.replace(/\b0(\d)[:.](\d{2})\b/, '$1:$2');
+}
+
